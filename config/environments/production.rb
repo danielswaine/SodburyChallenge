@@ -1,3 +1,5 @@
+require Rails.root.join('lib', 'middleware', 'kore_webhook')
+
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
@@ -77,6 +79,7 @@ Rails.application.configure do
   # Do not dump schema after migrations.
   config.active_record.dump_schema_after_migration = false
 
-  config.middleware.use Rack::TwilioWebhookAuthentication, ENV["TWILIO_AUTH_TOKEN"], '/receive/sms'
+  # config.middleware.use Rack::TwilioWebhookAuthentication, ENV["TWILIO_AUTH_TOKEN"], '/receive/sms'
+  config.middleware.use KoreWebhookAuthentication, ENV["KORE_WEBHOOK_SECRET"], '/receive/sms'
 
 end
