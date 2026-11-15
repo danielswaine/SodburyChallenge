@@ -45,6 +45,8 @@ class Message < ActiveRecord::Base
   end
 
   def self.dbm_to_word(dbm)
+    return 'Unknown' unless dbm.is_a?(Numeric)
+
     if dbm >= -70
       'Excellent'
     elsif dbm <= -70 && dbm >= -85
@@ -97,8 +99,9 @@ class Message < ActiveRecord::Base
     timestamp = message.gps_fix_timestamp
     dbm = rssi_to_dbm(message.rssi)
 
-    # Remove less/greater than from string
-    dbm_word = dbm_to_word(dbm.gsub(/([<>]= )?/, '').to_i)
+    # Pull the number out (e.g. "-83 dBm" or "<= -113dBm"; nil for "Unknown")
+    dbm_value = dbm[/-?\d+/]
+    dbm_word = dbm_value ? dbm_to_word(dbm_value.to_i) : 'Unknown'
 
     {
       id: message.id,
