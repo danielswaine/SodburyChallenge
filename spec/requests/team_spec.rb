@@ -87,23 +87,39 @@ RSpec.describe Team, type: :request do
       end
 
       context 'pdf format' do
-        it 'should assign @challenges' do
-          challenge = create(:challenge)
-          second_challenge = create(:challenge)
-          get teams_path, format: :pdf
-          expect(assigns(:challenges).to_a).to eq([challenge, second_challenge])
+        it 'should download pdf' do
+          create(:team, challenge: challenge)
+          get teams_path(date: challenge.date), format: :pdf
           expect(response.content_type).to eq('application/pdf')
+        end
+
+        context 'when no teams on that date' do
+          it 'should redirect to teams saying no teams have been added',
+             skip: 'Bug: downloads blank start times instead' do
+            get teams_path(date: challenge.date), format: :pdf
+            expect(response).to redirect_to teams_path
+            follow_redirect!
+            expect(flash[:danger]).to eq('No teams added.')
+          end
         end
       end
     end
 
     describe 'public_times' do
-      it 'should assign @challenges' do
-        challenge = create(:challenge)
-        second_challenge = create(:challenge)
-        get public_times_path, format: :pdf
-        expect(assigns(:challenges).to_a).to eq([challenge, second_challenge])
+      it 'should download pdf' do
+        create(:team, challenge: challenge)
+        get public_times_path(date: challenge.date), format: :pdf
         expect(response.content_type).to eq('application/pdf')
+      end
+
+      context 'when no teams on that date' do
+        it 'should redirect to teams saying no teams have been added',
+           skip: 'Bug: downloads blank start times instead' do
+          get public_times_path(date: challenge.date), format: :pdf
+          expect(response).to redirect_to teams_path
+          follow_redirect!
+          expect(flash[:danger]).to eq('No teams added.')
+        end
       end
     end
 
@@ -345,6 +361,24 @@ RSpec.describe Team, type: :request do
       it do
         get edit_team_path(team)
         expect(response.body).to include('Edit Team')
+      end
+
+      context 'pdf certificates' do
+        it 'should download pdf' do
+          create(:member, team: team)
+          get edit_team_path(team), format: :pdf
+          expect(response.content_type).to eq('application/pdf')
+        end
+
+        context 'when the team has no members' do
+          it 'should redirect to the team saying no members have been added',
+             skip: 'Bug: downloads blank certificates instead' do
+            get edit_team_path(team), format: :pdf
+            expect(response).to redirect_to edit_team_path(team)
+            follow_redirect!
+            expect(flash[:danger]).to eq('No members added.')
+          end
+        end
       end
     end
 

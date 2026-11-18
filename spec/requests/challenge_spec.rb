@@ -124,9 +124,12 @@ RSpec.describe Challenge, type: :request do
 
       context 'pdf' do
         context 'when no checkpoints to display' do
-          it 'should download pdf' do
+          it 'should redirect to the challenge saying no checkpoints have been added',
+             skip: 'Bug: downloads a team sheet with no checkpoints instead' do
             get challenge_path(challenge), format: :pdf
-            expect(response.content_type).to eq('application/pdf')
+            expect(response).to redirect_to challenge_path(challenge)
+            follow_redirect!
+            expect(flash[:danger]).to eq('No checkpoints added.')
           end
         end
 
@@ -147,8 +150,27 @@ RSpec.describe Challenge, type: :request do
       end
 
       it 'should download pdf' do
+        create(:goal, challenge: challenge)
         get clipper_path(challenge), format: :pdf
         expect(response.content_type).to eq('application/pdf')
+      end
+
+      context 'with no goals or start points' do
+        it 'should redirect to the challenge saying no checkpoints have been added',
+           skip: 'Bug: downloads an empty clipper sheet instead' do
+          get clipper_path(challenge), format: :pdf
+          expect(response).to redirect_to challenge_path(challenge)
+          follow_redirect!
+          expect(flash[:danger]).to eq('No checkpoints added.')
+        end
+      end
+
+      context 'with only start points' do
+        it 'should download pdf' do
+          create(:goal, :start_point, challenge: challenge)
+          get clipper_path(challenge), format: :pdf
+          expect(response.content_type).to eq('application/pdf')
+        end
       end
     end
 
@@ -173,9 +195,12 @@ RSpec.describe Challenge, type: :request do
       end
 
       context 'when no checkpoints to display' do
-        it 'should download pdf' do
+        it 'should redirect to the challenge saying no checkpoints have been added',
+           skip: 'Bug: downloads a PDF with an empty table instead' do
           get master_list_path(challenge, date: challenge.date), format: :pdf
-          expect(response.content_type).to eq('application/pdf')
+          expect(response).to redirect_to challenge_path(challenge)
+          follow_redirect!
+          expect(flash[:danger]).to eq('No checkpoints added.')
         end
       end
 
@@ -184,6 +209,17 @@ RSpec.describe Challenge, type: :request do
           create(:goal, challenge: challenge)
           get master_list_path(challenge, date: challenge.date), format: :pdf
           expect(response.content_type).to eq('application/pdf')
+        end
+      end
+
+      context 'without a date' do
+        it 'should redirect to the challenge saying no checkpoints have been added',
+           skip: 'Bug: master_list.pdf.prawn calls Date.parse(nil) and raises' do
+          create(:goal, challenge: challenge)
+          get master_list_path(challenge), format: :pdf
+          expect(response).to redirect_to challenge_path(challenge)
+          follow_redirect!
+          expect(flash[:danger]).to eq('No checkpoints added.')
         end
       end
     end
@@ -198,8 +234,30 @@ RSpec.describe Challenge, type: :request do
       end
 
       it 'should download pdf' do
+        create(:team, challenge: challenge)
         get team_certificates_path(challenge, date: challenge.date), format: :pdf
         expect(response.content_type).to eq('application/pdf')
+      end
+
+      context 'when no teams to display' do
+        it 'should redirect to the challenge saying no teams have been added',
+           skip: 'Bug: downloads blank certificates instead' do
+          get team_certificates_path(challenge, date: challenge.date), format: :pdf
+          expect(response).to redirect_to challenge_path(challenge)
+          follow_redirect!
+          expect(flash[:danger]).to eq('No teams added.')
+        end
+      end
+
+      context 'without a date' do
+        it 'should redirect to the challenge saying no teams have been added',
+           skip: 'Bug: downloads blank certificates instead' do
+          create(:team, challenge: challenge)
+          get team_certificates_path(challenge), format: :pdf
+          expect(response).to redirect_to challenge_path(challenge)
+          follow_redirect!
+          expect(flash[:danger]).to eq('No teams added.')
+        end
       end
     end
 

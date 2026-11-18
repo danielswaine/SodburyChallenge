@@ -75,9 +75,12 @@ RSpec.describe Checkpoint, type: :request do
 
       context 'pdf format' do
         context 'when no checkpoints to display' do
-          it 'should download pdf' do
+          it 'should redirect to checkpoints saying no checkpoints have been added',
+             skip: 'Bug: downloads an empty checkpoint list instead' do
             get checkpoints_path, format: :pdf
-            expect(response.content_type).to eq('application/pdf')
+            expect(response).to redirect_to checkpoints_path
+            follow_redirect!
+            expect(flash[:danger]).to eq('No checkpoints added.')
           end
         end
 
