@@ -44,7 +44,7 @@ Rails.application.routes.draw do
   get 'challenges/:id/master_list' => 'challenges#master_list', as: 'master_list'
 
   get 'challenges/:id/map' => 'challenges#map', as: 'map'
-  get 'challenges/:id/map/update' => 'challenges#map_update'
+  get 'challenges/:id/map/update' => 'challenges#map_update', as: 'map_update'
   post 'receive/sms/:token' => 'messages#sms'
 
   # The priority is based upon order of creation: first created -> highest priority.
