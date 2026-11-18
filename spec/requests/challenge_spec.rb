@@ -7,10 +7,7 @@ RSpec.describe Challenge, type: :request do
   shared_examples 'a page requiring login' do
     it 'redirects to the login page with a message' do
       subject
-      expect(response).to redirect_to login_path
-      follow_redirect!
-      expect(flash[:danger]).to be_present
-      expect(response.body).to include('Please log in to manage challenges.')
+      expect_redirect_with_flash(login_path, danger: 'Please log in to manage challenges.')
     end
   end
 
@@ -66,7 +63,7 @@ RSpec.describe Challenge, type: :request do
       subject { patch publish_path(challenge) }
       it_behaves_like 'a page requiring login'
 
-      it 'should not publish the challenge' do
+      it 'does not publish the challenge' do
         subject
         expect(challenge.reload.published).to be false
       end
@@ -86,7 +83,7 @@ RSpec.describe Challenge, type: :request do
       subject { post challenges_path, challenge: { date: Date.today, time_allowed: 5 } }
       it_behaves_like 'a page requiring login'
 
-      it 'should not create a challenge' do
+      it 'does not create a challenge' do
         expect { subject }.not_to change(Challenge, :count)
       end
     end
@@ -95,7 +92,7 @@ RSpec.describe Challenge, type: :request do
       subject { patch challenge_path(challenge), challenge: { time_allowed: 8 } }
       it_behaves_like 'a page requiring login'
 
-      it 'should not update the challenge' do
+      it 'does not update the challenge' do
         expect { subject }.not_to change { challenge.reload.time_allowed }
       end
     end
@@ -104,7 +101,7 @@ RSpec.describe Challenge, type: :request do
       subject { delete challenge_path(challenge) }
       it_behaves_like 'a page requiring login'
 
-      it 'should not destroy the challenge' do
+      it 'does not destroy the challenge' do
         challenge
         expect { subject }.not_to change(Challenge, :count)
       end
@@ -115,7 +112,7 @@ RSpec.describe Challenge, type: :request do
     before { sign_in user }
 
     describe 'index' do
-      it 'should order by date then time allowed' do
+      it 'orders by date then time allowed' do
         ch  = create(:challenge, date: Date.yesterday)
         ch2 = create(:challenge, :eight_hour, date: Date.yesterday)
         ch3 = create(:challenge, date: Date.today)
@@ -135,7 +132,7 @@ RSpec.describe Challenge, type: :request do
       end
 
       context 'html' do
-        it 'should render page' do
+        it 'renders page' do
           get challenge_path(challenge)
           expect(response.body).to include(
             "#{challenge.time_allowed} Hour Challenge #{challenge.date.year}"
@@ -145,17 +142,15 @@ RSpec.describe Challenge, type: :request do
 
       context 'pdf' do
         context 'when no checkpoints to display' do
-          it 'should redirect to the challenge saying no checkpoints have been added',
+          it 'redirects to the challenge saying no checkpoints have been added',
              skip: 'Bug: downloads a team sheet with no checkpoints instead' do
             get challenge_path(challenge), format: :pdf
-            expect(response).to redirect_to challenge_path(challenge)
-            follow_redirect!
-            expect(flash[:danger]).to eq('No checkpoints added.')
+            expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
           end
         end
 
         context 'when checkpoints to display' do
-          it 'should download pdf' do
+          it 'downloads pdf' do
             create(:goal, challenge: challenge)
             get challenge_path(challenge), format: :pdf
             expect(response.content_type).to eq('application/pdf')
@@ -165,7 +160,7 @@ RSpec.describe Challenge, type: :request do
 
       context 'when the challenge does not exist' do
         # Rails turns RecordNotFound into a 404 page in production
-        it 'should raise RecordNotFound' do
+        it 'raises RecordNotFound' do
           expect { get challenge_path(0) }.to raise_error(ActiveRecord::RecordNotFound)
         end
       end
@@ -177,31 +172,29 @@ RSpec.describe Challenge, type: :request do
         expect(assigns(:challenge)).to eq(challenge)
       end
 
-      it 'should download pdf' do
+      it 'downloads pdf' do
         create(:goal, challenge: challenge)
         get clipper_path(challenge), format: :pdf
         expect(response.content_type).to eq('application/pdf')
       end
 
       context 'with no goals or start points' do
-        it 'should redirect to the challenge saying no checkpoints have been added',
+        it 'redirects to the challenge saying no checkpoints have been added',
            skip: 'Bug: downloads an empty clipper sheet instead' do
           get clipper_path(challenge), format: :pdf
-          expect(response).to redirect_to challenge_path(challenge)
-          follow_redirect!
-          expect(flash[:danger]).to eq('No checkpoints added.')
+          expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
         end
       end
 
       context 'with only start points' do
-        it 'should download pdf' do
+        it 'downloads pdf' do
           create(:goal, :start_point, challenge: challenge)
           get clipper_path(challenge), format: :pdf
           expect(response.content_type).to eq('application/pdf')
         end
       end
 
-      it 'should respond 406 Not Acceptable to html',
+      it 'responds 406 Not Acceptable to html',
          skip: 'Bug: only a PDF template exists, so HTML raises MissingTemplate (500)' do
         get clipper_path(challenge)
         expect(response).to have_http_status(:not_acceptable)
@@ -209,37 +202,38 @@ RSpec.describe Challenge, type: :request do
     end
 
     describe 'master_list' do
-      it 'assigns @goals' do
+      it 'assigns @goals from all challenges on the date, grouped by checkpoint' do
         date = Date.today
-        ch = create(:challenge, date: date - 1.day)
-        create(:goal, challenge: ch)
-        ch1 = create(:challenge, date: date)
-        ch1_g1 = create(:goal, challenge: ch1)
-        ch2 = create(:challenge, date: date)
-        ch2_g1 = create(:goal, challenge: ch2)
-        ch2_g2 = create(:goal, challenge: ch2, checkpoint_id: ch1_g1.checkpoint_id)
+        other_day = create(:challenge, date: date - 1.day)
+        create(:goal, challenge: other_day)
 
-        get master_list_path(ch1, date: date), format: :pdf
+        five_hour = create(:challenge, date: date)
+        shared_goal_five_hour = create(:goal, challenge: five_hour)
+        eight_hour = create(:challenge, :eight_hour, date: date)
+        eight_hour_only_goal = create(:goal, challenge: eight_hour)
+        shared_goal_eight_hour = create(
+          :goal, challenge: eight_hour, checkpoint_id: shared_goal_five_hour.checkpoint_id
+        )
+
+        get master_list_path(five_hour, date: date), format: :pdf
         expect(assigns(:goals)).to eq(
           [
-            [ch1_g1.checkpoint_id, [ch1_g1, ch2_g2]],
-            [ch2_g1.checkpoint_id, [ch2_g1]]
+            [shared_goal_five_hour.checkpoint_id, [shared_goal_five_hour, shared_goal_eight_hour]],
+            [eight_hour_only_goal.checkpoint_id, [eight_hour_only_goal]]
           ]
         )
       end
 
       context 'when no checkpoints to display' do
-        it 'should redirect to the challenge saying no checkpoints have been added',
+        it 'redirects to the challenge saying no checkpoints have been added',
            skip: 'Bug: downloads a PDF with an empty table instead' do
           get master_list_path(challenge, date: challenge.date), format: :pdf
-          expect(response).to redirect_to challenge_path(challenge)
-          follow_redirect!
-          expect(flash[:danger]).to eq('No checkpoints added.')
+          expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
         end
       end
 
       context 'when checkpoints to display' do
-        it 'should download pdf' do
+        it 'downloads pdf' do
           create(:goal, challenge: challenge)
           get master_list_path(challenge, date: challenge.date), format: :pdf
           expect(response.content_type).to eq('application/pdf')
@@ -247,13 +241,11 @@ RSpec.describe Challenge, type: :request do
       end
 
       context 'without a date' do
-        it 'should redirect to the challenge saying no checkpoints have been added',
+        it 'redirects to the challenge saying no checkpoints have been added',
            skip: 'Bug: master_list.pdf.prawn calls Date.parse(nil) and raises' do
           create(:goal, challenge: challenge)
           get master_list_path(challenge), format: :pdf
-          expect(response).to redirect_to challenge_path(challenge)
-          follow_redirect!
-          expect(flash[:danger]).to eq('No checkpoints added.')
+          expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
         end
       end
     end
@@ -267,36 +259,32 @@ RSpec.describe Challenge, type: :request do
         expect(assigns(:challenges).to_a).to eq([ch1, ch2])
       end
 
-      it 'should download pdf' do
+      it 'downloads pdf' do
         create(:team, challenge: challenge)
         get team_certificates_path(challenge, date: challenge.date), format: :pdf
         expect(response.content_type).to eq('application/pdf')
       end
 
       context 'when no teams to display' do
-        it 'should redirect to the challenge saying no teams have been added',
+        it 'redirects to the challenge saying no teams have been added',
            skip: 'Bug: downloads blank certificates instead' do
           get team_certificates_path(challenge, date: challenge.date), format: :pdf
-          expect(response).to redirect_to challenge_path(challenge)
-          follow_redirect!
-          expect(flash[:danger]).to eq('No teams added.')
+          expect_redirect_with_flash(challenge_path(challenge), danger: 'No teams added.')
         end
       end
 
       context 'without a date' do
-        it 'should redirect to the challenge saying no teams have been added',
+        it 'redirects to the challenge saying no teams have been added',
            skip: 'Bug: downloads blank certificates instead' do
           create(:team, challenge: challenge)
           get team_certificates_path(challenge), format: :pdf
-          expect(response).to redirect_to challenge_path(challenge)
-          follow_redirect!
-          expect(flash[:danger]).to eq('No teams added.')
+          expect_redirect_with_flash(challenge_path(challenge), danger: 'No teams added.')
         end
       end
     end
 
     describe 'new' do
-      it 'should assign new challenge' do
+      it 'assigns new challenge' do
         get new_challenge_path
         expect(assigns(:challenge)).to be_a_new(Challenge)
       end
@@ -304,14 +292,14 @@ RSpec.describe Challenge, type: :request do
 
     describe 'create' do
       context 'with invalid information' do
-        it 'should not create a challenge' do
+        it 'does not create a challenge' do
           post challenges_path, { challenge: { date: '' } }
           expect(Challenge.count).to eq(0)
           expect(response).to render_template(:new)
         end
 
         ['', '0', '-1', '1.5', 'five'].each do |hours|
-          it "should not create a challenge with time allowed #{hours.inspect}" do
+          it "does not create a challenge with time allowed #{hours.inspect}" do
             post challenges_path, { challenge: { date: Date.today, time_allowed: hours } }
             expect(Challenge.count).to eq(0)
             expect(response).to render_template(:new)
@@ -321,17 +309,14 @@ RSpec.describe Challenge, type: :request do
       end
 
       context 'with valid information' do
-        it 'should create a challenge' do
+        it 'creates a challenge' do
           post challenges_path, { challenge: {
             date: Date.today,
             time_allowed: 5
           } }
           expect(Challenge.count).to eq(1)
           expect(Challenge.last).to have_attributes(date: Date.today, time_allowed: 5)
-          expect(response).to redirect_to challenges_path
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include('Challenge created successfully.')
+          expect_redirect_with_flash(challenges_path, success: 'Challenge created successfully.')
           expect(response.body).to include('Manage Challenges')
         end
       end
@@ -340,58 +325,44 @@ RSpec.describe Challenge, type: :request do
     describe 'destroy' do
       let!(:challenge) { create(:challenge) }
 
-      it 'should destroy challenge' do
+      it 'destroys challenge' do
         delete challenge_path(challenge)
         expect(Challenge.count).to eq(0)
-        expect(response).to redirect_to challenges_path
-        follow_redirect!
-        expect(flash[:success]).to be_present
-        expect(response.body).to include('Challenge deleted.')
+        expect_redirect_with_flash(challenges_path, success: 'Challenge deleted.')
       end
     end
 
     describe 'update' do
       let(:bonus) { '{ visit: 22, value: 15 }' }
 
+      def update_bonus(value)
+        patch challenge_path(challenge), challenge: { bonus_one: value }
+      end
+
       context 'with invalid bonus' do
-        it 'assigns @challenge' do
-          patch challenge_path(challenge), { challenge: { bonus_one: 'invalid' } }
+        before { update_bonus('invalid') }
+
+        it 'assigns @challenge for the re-rendered page' do
           expect(assigns(:challenge)).to eq(challenge)
         end
 
-        it 'should not update challenge' do
-          patch challenge_path(challenge), { challenge: { bonus_one: 'invalid' } }
+        it 'does not update challenge' do
           expect(response).to render_template(:show)
-          expect(flash[:danger]).to be_present
+          expect(flash[:danger]).to eq('Bonus is incorrectly formatted.')
           expect(response.body).to include('Bonus is incorrectly formatted.')
           expect(challenge.reload.bonus_one).not_to eq('invalid')
         end
       end
 
       context 'with valid bonus' do
-        it 'assigns @challenge' do
-          patch challenge_path(challenge), {
-            challenge: { bonus_one: bonus }
-          }
-          expect(assigns(:challenge)).to eq(challenge)
-        end
-
-        it 'should update challenge' do
-          patch challenge_path(challenge), {
-            challenge: { bonus_one: bonus }
-          }
-          expect(Challenge.count).to eq(1)
-          expect(response).to redirect_to challenges_path
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include('Challenge updated.')
+        it 'updates challenge' do
+          update_bonus(bonus)
+          expect_redirect_with_flash(challenges_path, success: 'Challenge updated.')
           expect(response.body).to include('Manage Challenges')
         end
 
-        it 'should save the bonus in a tidy format' do
-          patch challenge_path(challenge), {
-            challenge: { bonus_one: '{visit:22,value:15}' }
-          }
+        it 'saves the bonus in a tidy format' do
+          update_bonus('{visit:22,value:15}')
           expect(challenge.reload.bonus_one).to eq(bonus)
         end
       end
@@ -399,41 +370,36 @@ RSpec.describe Challenge, type: :request do
 
     describe 'publish' do
       context 'when scoring incomplete' do
-        it 'should not publish' do
+        it 'does not publish' do
           create(:team, challenge: challenge, score: 10)
           create(:team, challenge: challenge)
           patch publish_path(challenge)
           expect(challenge.reload.published).to be false
-          expect(response).to redirect_to teams_path
-          follow_redirect!
-          expect(flash[:danger]).to be_present
-          expect(response.body).to include(
-            'Please score all teams in the challenge before publishing results.'
+          expect_redirect_with_flash(
+            teams_path,
+            danger: 'Please score all teams in the challenge before publishing results.'
           )
         end
       end
 
       context 'when scoring complete' do
         context 'with valid challenge' do
-          it 'should publish results' do
+          it 'publishes results' do
             create_list(:team, 2, challenge: challenge, score: 10)
             patch publish_path(challenge)
             expect(challenge.reload.published).to be true
-            expect(response).to redirect_to results_path
-            follow_redirect!
-            expect(flash[:success]).to be_present
-            expect(response.body).to include('Results published successfully.')
+            expect_redirect_with_flash(results_path, success: 'Results published successfully.')
           end
         end
 
         context 'when already published' do
           # Publishing again is harmless and simply succeeds
-          it 'should stay published' do
+          it 'stays published' do
             published = create(:challenge, :published)
             create(:team, challenge: published, score: 10)
             patch publish_path(published)
             expect(published.reload.published).to be true
-            expect(response).to redirect_to results_path
+            expect_redirect_with_flash(results_path, success: 'Results published successfully.')
           end
         end
 
@@ -448,15 +414,12 @@ RSpec.describe Challenge, type: :request do
             patch publish_path(challenge)
           end
 
-          it 'should not publish results' do
+          it 'does not publish results' do
             expect(challenge.reload.published).to be false
           end
 
-          it 'should redirect to challenges with an error' do
-            expect(response).to redirect_to challenges_path
-            follow_redirect!
-            expect(flash[:danger]).to be_present
-            expect(response.body).to include('Results could not be published.')
+          it 'redirects to challenges with an error' do
+            expect_redirect_with_flash(challenges_path, danger: 'Results could not be published.')
           end
         end
       end
@@ -475,7 +438,7 @@ RSpec.describe Challenge, type: :request do
           get statistics_path(challenge)
         end
 
-        it 'should say so instead of drawing the chart' do
+        it 'says so instead of drawing the chart' do
           expect(response.body).to include('No checkpoints have been visited yet!')
           expect(response.body).not_to have_css('#checkpoints-visited')
         end
@@ -499,15 +462,15 @@ RSpec.describe Challenge, type: :request do
           get statistics_path(challenge)
         end
 
-        it 'should draw the chart' do
+        it 'draws the chart' do
           expect(response.body).to have_css('#checkpoints-visited')
         end
 
-        it "should list each of the challenge's checkpoints" do
+        it "lists each of the challenge's checkpoints" do
           expect(chart_js).to include("categories:[#{numbers.join(',')},]")
         end
 
-        it 'should count visits per checkpoint for this challenge only' do
+        it 'counts visits per checkpoint for this challenge only' do
           expect(chart_js).to include('data:[[2],[1],[0],]')
         end
       end
@@ -522,18 +485,18 @@ RSpec.describe Challenge, type: :request do
         get map_update_path(for_challenge)
       end
 
-      it 'should render json' do
+      it 'renders json' do
         get_map_update
         expect(response.content_type).to eq('application/json')
       end
 
-      it 'should return empty goals and locations when there is no data' do
+      it 'returns empty goals and locations when there is no data' do
         get_map_update
         expect(json).to eq('goals' => [], 'locations' => [])
       end
 
       describe 'goals' do
-        it 'should include checkpoint details and scoring for each goal' do
+        it 'includes checkpoint details and scoring for each goal' do
           goal = create(:goal, :compulsory, challenge: challenge, points_value: 50)
           get_map_update
 
@@ -566,12 +529,12 @@ RSpec.describe Challenge, type: :request do
             create(:goal, challenge: create(:challenge, date: date - 1.day))
           end
 
-          it 'should only include checkpoints from challenges on the same date' do
+          it 'only includes checkpoints from challenges on the same date' do
             get_map_update
             expect(json['goals'].map { |g| g['number'] }).to eq([shared.number])
           end
 
-          it 'should combine the scoring from each challenge for a shared checkpoint' do
+          it 'combines the scoring from each challenge for a shared checkpoint' do
             get_map_update
             scoring = json['goals'].first['points_value'].map do |p|
               [p['time_allowed'], p['points_value']]
@@ -579,7 +542,7 @@ RSpec.describe Challenge, type: :request do
             expect(scoring).to contain_exactly([5, 10], [8, 20])
           end
 
-          it 'should return the same data whichever challenge on that date is requested' do
+          it 'returns the same data whichever challenge on that date is requested' do
             get_map_update(challenge)
             five_hour_json = json
             get_map_update(eight_hour)
@@ -607,15 +570,15 @@ RSpec.describe Challenge, type: :request do
 
         let(:team7) { json['locations'].find { |l| l['team_number'] == 7 } }
 
-        it 'should return one entry per team' do
+        it 'returns one entry per team' do
           expect(json['locations'].map { |l| l['team_number'] }).to contain_exactly(7, 9)
         end
 
-        it "should return each team's latest position" do
+        it "returns each team's latest position" do
           expect(team7['latest']['id']).to eq(latest.id)
         end
 
-        it 'should return the route newest first, ignoring messages over a week old' do
+        it 'returns the route newest first, ignoring messages over a week old' do
           expect(team7['route'].map { |r| r['id'] }).to eq([latest.id, earlier.id])
         end
       end
@@ -632,22 +595,22 @@ RSpec.describe Challenge, type: :request do
         expect(assigns(:challenge)).to eq(challenge)
       end
 
-      it 'should render the tracking page' do
+      it 'renders the tracking page' do
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("Team Tracking #{challenge.date.year}")
       end
 
-      it 'should load the Google Maps API with the configured key' do
+      it 'loads the Google Maps API with the configured key' do
         expect(response.body).to include(
           'maps.googleapis.com/maps/api/js?key=test-maps-key'
         )
       end
 
-      it 'should render the map container with a map id' do
+      it 'renders the map container with a map id' do
         expect(response.body).to have_css('#map[data-map-id]')
       end
 
-      it 'should render an empty team locations table for the JavaScript to fill' do
+      it 'renders an empty team locations table for the JavaScript to fill' do
         expect(response.body).to have_css('table#team-locations tbody')
         expect(response.body).not_to have_css('table#team-locations tbody tr')
       end

@@ -7,9 +7,7 @@ RSpec.describe Goal, type: :request do
 
   describe 'non-logged in user' do
     after(:each) do
-      follow_redirect!
-      expect(flash[:danger]).to be_present
-      expect(response.body).to include('Please log in to manage goals.')
+      expect_redirect_with_flash(login_path, danger: 'Please log in to manage goals.')
     end
 
     describe 'get new' do
@@ -67,10 +65,7 @@ RSpec.describe Goal, type: :request do
             compulsory: false
           } }
           expect(Goal.count).to eq(2)
-          expect(response).to redirect_to challenge_path(goal.challenge)
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include('Goal added.')
+          expect_redirect_with_flash(challenge_path(goal.challenge), success: 'Goal added.')
           expect(response.body).to include('55')
         end
       end
@@ -96,10 +91,7 @@ RSpec.describe Goal, type: :request do
         it 'should update goal' do
           patch goal_path(goal), { goal: { compulsory: true } }
           expect(Goal.count).to eq(1)
-          expect(response).to redirect_to challenge_path(goal.challenge)
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include('Goal updated.')
+          expect_redirect_with_flash(challenge_path(goal.challenge), success: 'Goal updated.')
           expect(response.body).to include('Yes')
         end
       end
@@ -109,10 +101,7 @@ RSpec.describe Goal, type: :request do
       it 'should destroy goal' do
         delete goal_path(goal)
         expect(Goal.count).to eq(0)
-        expect(response).to redirect_to challenge_path(goal.challenge)
-        follow_redirect!
-        expect(flash[:success]).to be_present
-        expect(response.body).to include('Goal removed.')
+        expect_redirect_with_flash(challenge_path(goal.challenge), success: 'Goal removed.')
       end
     end
   end

@@ -7,9 +7,7 @@ RSpec.describe Team, type: :request do
 
   describe 'non-logged in user' do
     after(:each) do
-      follow_redirect!
-      expect(flash[:danger]).to be_present
-      expect(response.body).to include('Please log in to manage teams.')
+      expect_redirect_with_flash(login_path, danger: 'Please log in to manage teams.')
     end
 
     describe 'get index' do
@@ -97,9 +95,7 @@ RSpec.describe Team, type: :request do
           it 'should redirect to teams saying no teams have been added',
              skip: 'Bug: downloads blank start times instead' do
             get teams_path(date: challenge.date), format: :pdf
-            expect(response).to redirect_to teams_path
-            follow_redirect!
-            expect(flash[:danger]).to eq('No teams added.')
+            expect_redirect_with_flash(teams_path, danger: 'No teams added.')
           end
         end
       end
@@ -116,9 +112,7 @@ RSpec.describe Team, type: :request do
         it 'should redirect to teams saying no teams have been added',
            skip: 'Bug: downloads blank start times instead' do
           get public_times_path(date: challenge.date), format: :pdf
-          expect(response).to redirect_to teams_path
-          follow_redirect!
-          expect(flash[:danger]).to eq('No teams added.')
+          expect_redirect_with_flash(teams_path, danger: 'No teams added.')
         end
       end
     end
@@ -142,10 +136,7 @@ RSpec.describe Team, type: :request do
       context 'with valid information' do
         it 'should update times' do
           patch log_team_path(team), { team: { actual_start_time: '18:05' } }
-          expect(response).to redirect_to root_path
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include('Team times saved.')
+          expect_redirect_with_flash(root_path, success: 'Team times saved.')
         end
       end
     end
@@ -166,11 +157,9 @@ RSpec.describe Team, type: :request do
       context 'when actual start time has not been entered' do
         it 'should not allow team to be scored' do
           get score_team_path(team)
-          expect(response).to redirect_to log_team_path(team)
-          follow_redirect!
-          expect(flash[:danger]).to be_present
-          expect(response.body).to include(
-            'Please submit team start time before scoring.'
+          expect_redirect_with_flash(
+            log_team_path(team),
+            danger: 'Please submit team start time before scoring.'
           )
         end
       end
@@ -179,11 +168,9 @@ RSpec.describe Team, type: :request do
         it 'should not allow team to be scored' do
           team.update(actual_start_time: '18:00')
           get score_team_path(team)
-          expect(response).to redirect_to log_team_path(team)
-          follow_redirect!
-          expect(flash[:danger]).to be_present
-          expect(response.body).to include(
-            'Please submit phone in time (or mark as forgotten) before scoring.'
+          expect_redirect_with_flash(
+            log_team_path(team),
+            danger: 'Please submit phone in time (or mark as forgotten) before scoring.'
           )
         end
       end
@@ -204,11 +191,9 @@ RSpec.describe Team, type: :request do
         it 'should not allow team to be scored' do
           team.update(actual_start_time: '18:00', phone_in_time: '20:30')
           get score_team_path(team)
-          expect(response).to redirect_to log_team_path(team)
-          follow_redirect!
-          expect(flash[:danger]).to be_present
-          expect(response.body).to include(
-            'Please submit finish time (or mark as dropped out) before scoring.'
+          expect_redirect_with_flash(
+            log_team_path(team),
+            danger: 'Please submit finish time (or mark as dropped out) before scoring.'
           )
         end
       end
@@ -235,10 +220,7 @@ RSpec.describe Team, type: :request do
             finish_time: '23:00'
           )
           patch score_team_path(team), { team: { visited: '1, 2, 3' } }
-          expect(response).to redirect_to teams_path
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include('Team score saved.')
+          expect_redirect_with_flash(teams_path, success: 'Team score saved.')
         end
       end
 
@@ -257,11 +239,9 @@ RSpec.describe Team, type: :request do
       context 'when actual start time has not been entered' do
         it 'should not allow team to be scored' do
           patch score_team_path(team), { team: { visited: '1, 2, 3' } }
-          expect(response).to redirect_to log_team_path(team)
-          follow_redirect!
-          expect(flash[:danger]).to be_present
-          expect(response.body).to include(
-            'Please submit team start time before scoring.'
+          expect_redirect_with_flash(
+            log_team_path(team),
+            danger: 'Please submit team start time before scoring.'
           )
         end
       end
@@ -270,11 +250,9 @@ RSpec.describe Team, type: :request do
         it 'should not allow team to be scored' do
           team.update(actual_start_time: '18:00')
           patch score_team_path(team), { team: { visited: '1, 2, 3' } }
-          expect(response).to redirect_to log_team_path(team)
-          follow_redirect!
-          expect(flash[:danger]).to be_present
-          expect(response.body).to include(
-            'Please submit phone in time (or mark as forgotten) before scoring.'
+          expect_redirect_with_flash(
+            log_team_path(team),
+            danger: 'Please submit phone in time (or mark as forgotten) before scoring.'
           )
         end
       end
@@ -287,10 +265,7 @@ RSpec.describe Team, type: :request do
             finish_time: '23:00'
           )
           patch score_team_path(team), { team: { visted: '1, 2, 3' } }
-          expect(response).to redirect_to teams_path
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include('Team score saved.')
+          expect_redirect_with_flash(teams_path, success: 'Team score saved.')
         end
       end
 
@@ -298,11 +273,9 @@ RSpec.describe Team, type: :request do
         it 'should not allow team to be scored' do
           team.update(actual_start_time: '18:00', phone_in_time: '20:30')
           patch score_team_path(team), { team: { visited: '1, 2, 3' } }
-          expect(response).to redirect_to log_team_path(team)
-          follow_redirect!
-          expect(flash[:danger]).to be_present
-          expect(response.body).to include(
-            'Please submit finish time (or mark as dropped out) before scoring.'
+          expect_redirect_with_flash(
+            log_team_path(team),
+            danger: 'Please submit finish time (or mark as dropped out) before scoring.'
           )
         end
       end
@@ -315,10 +288,7 @@ RSpec.describe Team, type: :request do
             dropped_out: true,
           )
           patch score_team_path(team), { team: { visited: '1, 2, 3' } }
-          expect(response).to redirect_to teams_path
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include('Team score saved.')
+          expect_redirect_with_flash(teams_path, success: 'Team score saved.')
         end
       end
     end
@@ -348,10 +318,7 @@ RSpec.describe Team, type: :request do
             planned_start_time: '19:00'
           } }
           expect(Team.count).to eq(1)
-          expect(response).to redirect_to teams_path
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include('Team created successfully.')
+          expect_redirect_with_flash(teams_path, success: 'Team created successfully.')
           expect(response.body).to include('Test Team Name')
         end
       end
@@ -374,9 +341,7 @@ RSpec.describe Team, type: :request do
           it 'should redirect to the team saying no members have been added',
              skip: 'Bug: downloads blank certificates instead' do
             get edit_team_path(team), format: :pdf
-            expect(response).to redirect_to edit_team_path(team)
-            follow_redirect!
-            expect(flash[:danger]).to eq('No members added.')
+            expect_redirect_with_flash(edit_team_path(team), danger: 'No members added.')
           end
         end
       end
@@ -396,10 +361,7 @@ RSpec.describe Team, type: :request do
         it 'should update team' do
           patch team_path(team), { team: { name: 'New Team Name' } }
           expect(Team.count).to eq(1)
-          expect(response).to redirect_to teams_path
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include('Team updated successfully.')
+          expect_redirect_with_flash(teams_path, success: 'Team updated successfully.')
           expect(response.body).to include('New Team Name')
         end
       end
@@ -409,10 +371,7 @@ RSpec.describe Team, type: :request do
       it 'should destroy team' do
         delete team_path(team)
         expect(Team.count).to eq(0)
-        expect(response).to redirect_to teams_path
-        follow_redirect!
-        expect(flash[:success]).to be_present
-        expect(response.body).to include('Team deleted successfully.')
+        expect_redirect_with_flash(teams_path, success: 'Team deleted successfully.')
       end
     end
   end

@@ -6,9 +6,7 @@ RSpec.describe Checkpoint, type: :request do
 
   describe 'non-logged in user' do
     after(:each) do
-      follow_redirect!
-      expect(flash[:danger]).to be_present
-      expect(response.body).to include('Please log in to manage checkpoints.')
+      expect_redirect_with_flash(login_path, danger: 'Please log in to manage checkpoints.')
     end
 
     describe 'get index' do
@@ -78,9 +76,7 @@ RSpec.describe Checkpoint, type: :request do
           it 'should redirect to checkpoints saying no checkpoints have been added',
              skip: 'Bug: downloads an empty checkpoint list instead' do
             get checkpoints_path, format: :pdf
-            expect(response).to redirect_to checkpoints_path
-            follow_redirect!
-            expect(flash[:danger]).to eq('No checkpoints added.')
+            expect_redirect_with_flash(checkpoints_path, danger: 'No checkpoints added.')
           end
         end
 
@@ -143,11 +139,9 @@ RSpec.describe Checkpoint, type: :request do
             description: 'This is a description.'
           } }
           expect(Checkpoint.count).to eq(2)
-          expect(response).to redirect_to checkpoints_path
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include(
-            "Checkpoint \##{next_number} saved."
+          expect_redirect_with_flash(
+            checkpoints_path,
+            success: "Checkpoint \##{next_number} saved."
           )
           expect(response.body).to include((checkpoint.number + 1).to_s)
         end
@@ -177,11 +171,9 @@ RSpec.describe Checkpoint, type: :request do
             description: 'On fence'
           } }
           expect(Checkpoint.count).to eq(1)
-          expect(response).to redirect_to checkpoints_path
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include(
-            "Checkpoint \##{checkpoint.number} updated."
+          expect_redirect_with_flash(
+            checkpoints_path,
+            success: "Checkpoint \##{checkpoint.number} updated."
           )
           expect(response.body).to include('On fence')
         end
@@ -193,10 +185,7 @@ RSpec.describe Checkpoint, type: :request do
         old_number = checkpoint.number
         delete checkpoint_path(checkpoint)
         expect(Checkpoint.count).to eq(0)
-        expect(response).to redirect_to checkpoints_path
-        follow_redirect!
-        expect(flash[:success]).to be_present
-        expect(response.body).to include("Checkpoint \##{old_number} deleted.")
+        expect_redirect_with_flash(checkpoints_path, success: "Checkpoint \##{old_number} deleted.")
       end
     end
   end

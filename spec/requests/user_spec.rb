@@ -6,9 +6,7 @@ RSpec.describe User, type: :request do
 
   describe 'non-logged in user' do
     after(:each) do
-      follow_redirect!
-      expect(flash[:danger]).to be_present
-      expect(response.body).to include('Please log in to manage users.')
+      expect_redirect_with_flash(login_path, danger: 'Please log in to manage users.')
     end
 
     describe 'get index' do
@@ -78,11 +76,9 @@ RSpec.describe User, type: :request do
             password_confirmation: '!@£qsi7vjsdkjf2h@!£!%!12'
           } }
           expect(User.count).to eq(2)
-          expect(response).to redirect_to users_path
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include(
-            'John Doe has been added to the Sodbury Challenge app!'
+          expect_redirect_with_flash(
+            users_path,
+            success: 'John Doe has been added to the Sodbury Challenge app!'
           )
           expect(response.body).to include('John Doe')
         end
@@ -100,11 +96,7 @@ RSpec.describe User, type: :request do
       context 'editing another account' do
         it 'should not be allowed' do
           get edit_user_path(non_admin)
-          follow_redirect!
-          expect(flash[:danger]).to be_present
-          expect(response.body).to include(
-            'You can only edit your own account.'
-          )
+          expect_redirect_with_flash(users_url, danger: 'You can only edit your own account.')
         end
       end
     end
@@ -123,10 +115,7 @@ RSpec.describe User, type: :request do
         it 'should update user' do
           patch user_path(admin), { user: { name: 'John Jones' } }
           expect(User.count).to eq(1)
-          expect(response).to redirect_to users_path
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include('Account details updated.')
+          expect_redirect_with_flash(users_path, success: 'Account details updated.')
           expect(response.body).to include('John Jones')
         end
       end
@@ -135,12 +124,7 @@ RSpec.describe User, type: :request do
         it 'should not be allowed' do
           original_name = non_admin.name
           patch user_path(non_admin), { user: { name: 'Test' } }
-          expect(response).to redirect_to users_url
-          follow_redirect!
-          expect(flash[:danger]).to be_present
-          expect(response.body).to include(
-            'You can only edit your own account.'
-          )
+          expect_redirect_with_flash(users_url, danger: 'You can only edit your own account.')
           expect(response.body).to include(original_name)
         end
       end
@@ -152,10 +136,7 @@ RSpec.describe User, type: :request do
           old_name = non_admin.name
           delete user_path(non_admin)
           expect(User.count).to eq(1)
-          expect(response).to redirect_to users_path
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include("#{old_name} has been removed.")
+          expect_redirect_with_flash(users_path, success: "#{old_name} has been removed.")
         end
       end
 
@@ -164,10 +145,7 @@ RSpec.describe User, type: :request do
           second_admin = create(:user, :admin)
           delete user_path(second_admin)
           expect(User.count).to eq(2)
-          expect(response).to redirect_to users_url
-          follow_redirect!
-          expect(flash[:danger]).to be_present
-          expect(response.body).to include('You cannot remove this user.')
+          expect_redirect_with_flash(users_url, danger: 'You cannot remove this user.')
           expect(response.body).to include(second_admin.name)
         end
       end
@@ -176,10 +154,7 @@ RSpec.describe User, type: :request do
         it 'should not be allowed' do
           delete user_path(admin)
           expect(User.count).to eq(1)
-          expect(response).to redirect_to users_url
-          follow_redirect!
-          expect(flash[:danger]).to be_present
-          expect(response.body).to include('You cannot remove yourself.')
+          expect_redirect_with_flash(users_url, danger: 'You cannot remove yourself.')
           expect(response.body).to include(admin.name)
         end
       end

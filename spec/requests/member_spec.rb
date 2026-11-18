@@ -7,9 +7,7 @@ RSpec.describe Member, type: :request do
 
   describe 'non-logged in user' do
     after(:each) do
-      follow_redirect!
-      expect(flash[:danger]).to be_present
-      expect(response.body).to include('Please log in to manage members.')
+      expect_redirect_with_flash(login_path, danger: 'Please log in to manage members.')
     end
 
     describe 'get new' do
@@ -68,10 +66,7 @@ RSpec.describe Member, type: :request do
         it 'should create a member' do
           post members_path, { member: { name: 'John Doe', team_id: team.id } }
           expect(Member.count).to eq(1)
-          expect(response).to redirect_to edit_team_path(team)
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include('Member added.')
+          expect_redirect_with_flash(edit_team_path(team), success: 'Member added.')
           expect(response.body).to include('John Doe')
         end
       end
@@ -90,10 +85,7 @@ RSpec.describe Member, type: :request do
         it 'should update member' do
           patch member_path(member), { member: { name: 'New Name' } }
           expect(Member.count).to eq(1)
-          expect(response).to redirect_to edit_team_path(team)
-          follow_redirect!
-          expect(flash[:success]).to be_present
-          expect(response.body).to include('Member updated.')
+          expect_redirect_with_flash(edit_team_path(team), success: 'Member updated.')
           expect(response.body).to include('New Name')
         end
       end
@@ -103,10 +95,7 @@ RSpec.describe Member, type: :request do
       it 'should destroy member' do
         delete member_path(member)
         expect(Member.count).to eq(0)
-        expect(response).to redirect_to edit_team_path(team)
-        follow_redirect!
-        expect(flash[:success]).to be_present
-        expect(response.body).to include('Member removed.')
+        expect_redirect_with_flash(edit_team_path(team), success: 'Member removed.')
       end
     end
   end
