@@ -315,7 +315,26 @@ RSpec.describe Challenge, type: :request do
         end
 
         context 'with invalid challenge' do
-          it 'should not publish results' # think of a way to make the else fail
+          # Publishing re-runs validations, so a challenge holding a bad
+          # bonus (e.g. saved before the validation existed) can't publish.
+          # NB: bonuses are eval'd when the challenges page renders, so the
+          # bad value must still be harmless Ruby (visit must be >= 1).
+          before do
+            challenge.update_column(:bonus_one, '{ visit: 0, value: 5 }')
+            create_list(:team, 2, challenge: challenge, score: 10)
+            patch publish_path(challenge)
+          end
+
+          it 'should not publish results' do
+            expect(challenge.reload.published).to be false
+          end
+
+          it 'should redirect to challenges with an error' do
+            expect(response).to redirect_to challenges_path
+            follow_redirect!
+            expect(flash[:danger]).to be_present
+            expect(response.body).to include('Results could not be published.')
+          end
         end
       end
     end
@@ -326,23 +345,189 @@ RSpec.describe Challenge, type: :request do
         expect(assigns(:challenge)).to eq(challenge)
       end
 
-      it 'TODO: refactor logic from view into model/controller'
+      context 'when no team has visited a checkpoint' do
+        before do
+          create(:goal, challenge: challenge)
+          create(:team, challenge: challenge)
+          get statistics_path(challenge)
+        end
+
+        it 'should say so instead of drawing the chart' do
+          expect(response.body).to include('No checkpoints have been visited yet!')
+          expect(response.body).not_to have_css('#checkpoints-visited')
+        end
+      end
+
+      context 'when teams have visited checkpoints' do
+        let(:checkpoints) { create_list(:checkpoint, 3) }
+        let(:numbers) { checkpoints.map(&:number) }
+        # The chart data is rendered into inline JS; strip whitespace so the
+        # assertions don't depend on the template's indentation.
+        let(:chart_js) { response.body.gsub(/\s+/, '') }
+
+        before do
+          checkpoints.each { |cp| create(:goal, challenge: challenge, checkpoint: cp) }
+          first, second, = numbers
+          create(:team, challenge: challenge, visited: "#{first}, #{second}")
+          create(:team, challenge: challenge, visited: first.to_s)
+          # Visits from another challenge must not be counted
+          create(:team, challenge: create(:challenge), visited: numbers.join(', '))
+
+          get statistics_path(challenge)
+        end
+
+        it 'should draw the chart' do
+          expect(response.body).to have_css('#checkpoints-visited')
+        end
+
+        it "should list each of the challenge's checkpoints" do
+          expect(chart_js).to include("categories:[#{numbers.join(',')},]")
+        end
+
+        it 'should count visits per checkpoint for this challenge only' do
+          expect(chart_js).to include('data:[[2],[1],[0],]')
+        end
+      end
     end
 
     describe 'map_update' do
+      let(:date) { Date.new(2025, 6, 14) }
+      let(:challenge) { create(:challenge, date: date) }
+      let(:json) { JSON.parse(response.body) }
+
+      def get_map_update(for_challenge = challenge)
+        get "/challenges/#{for_challenge.id}/map/update"
+      end
+
       it 'should render json' do
-        get "/challenges/#{challenge.id}/map/update"
+        get_map_update
         expect(response.content_type).to eq('application/json')
       end
 
-      it 'should show data from challenges on the same date'
-      it 'should assign goals'
-      it 'should assign team locations'
-      it 'TODO: refactor logic from controller into model'
+      it 'should return empty goals and locations when there is no data' do
+        get_map_update
+        expect(json).to eq('goals' => [], 'locations' => [])
+      end
+
+      describe 'goals' do
+        it 'should include checkpoint details and scoring for each goal' do
+          goal = create(:goal, :compulsory, challenge: challenge, points_value: 50)
+          get_map_update
+
+          expect(json['goals']).to eq(
+            [
+              {
+                'number' => goal.checkpoint.number,
+                'grid_reference' => goal.checkpoint.grid_reference,
+                'description' => goal.checkpoint.description,
+                'points_value' => [
+                  {
+                    'time_allowed' => challenge.time_allowed,
+                    'points_value' => 50,
+                    'start' => false,
+                    'compulsory' => true
+                  }
+                ]
+              }
+            ]
+          )
+        end
+
+        context 'with challenges on the same and other dates' do
+          let!(:eight_hour) { create(:challenge, :eight_hour, date: date) }
+          let(:shared) { create(:checkpoint) }
+
+          before do
+            create(:goal, challenge: challenge, checkpoint: shared, points_value: 10)
+            create(:goal, challenge: eight_hour, checkpoint: shared, points_value: 20)
+            create(:goal, challenge: create(:challenge, date: date - 1.day))
+          end
+
+          it 'should only include checkpoints from challenges on the same date' do
+            get_map_update
+            expect(json['goals'].map { |g| g['number'] }).to eq([shared.number])
+          end
+
+          it 'should combine the scoring from each challenge for a shared checkpoint' do
+            get_map_update
+            scoring = json['goals'].first['points_value'].map do |p|
+              [p['time_allowed'], p['points_value']]
+            end
+            expect(scoring).to contain_exactly([5, 10], [8, 20])
+          end
+
+          it 'should return the same data whichever challenge on that date is requested' do
+            get_map_update(challenge)
+            five_hour_json = json
+            get_map_update(eight_hour)
+            expect(JSON.parse(response.body)).to eq(five_hour_json)
+          end
+        end
+      end
+
+      describe 'locations' do
+        let(:noon) { date.in_time_zone.change(hour: 12) }
+
+        def message_at(team_number, time)
+          Message.create!(
+            team_number: team_number, gps_fix_timestamp: time,
+            latitude: '51.59', longitude: '-2.39', rssi: 20
+          )
+        end
+
+        let!(:too_old) { message_at(7, noon - 8.days) }
+        let!(:earlier) { message_at(7, noon - 1.hour) }
+        let!(:latest)  { message_at(7, noon) }
+        let!(:other)   { message_at(9, noon) }
+
+        before { get_map_update }
+
+        let(:team7) { json['locations'].find { |l| l['team_number'] == 7 } }
+
+        it 'should return one entry per team' do
+          expect(json['locations'].map { |l| l['team_number'] }).to contain_exactly(7, 9)
+        end
+
+        it "should return each team's latest position" do
+          expect(team7['latest']['id']).to eq(latest.id)
+        end
+
+        it 'should return the route newest first, ignoring messages over a week old' do
+          expect(team7['route'].map { |r| r['id'] }).to eq([latest.id, earlier.id])
+        end
+      end
     end
 
     describe 'map' do
-      it 'TODO: think of tests here'
+      before do
+        allow(ENV).to receive(:[]).and_call_original
+        allow(ENV).to receive(:[]).with('GOOGLE_MAPS_APIKEY').and_return('test-maps-key')
+        get map_path(challenge)
+      end
+
+      it 'assigns @challenge' do
+        expect(assigns(:challenge)).to eq(challenge)
+      end
+
+      it 'should render the tracking page' do
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("Team Tracking #{challenge.date.year}")
+      end
+
+      it 'should load the Google Maps API with the configured key' do
+        expect(response.body).to include(
+          'maps.googleapis.com/maps/api/js?key=test-maps-key'
+        )
+      end
+
+      it 'should render the map container with a map id' do
+        expect(response.body).to have_css('#map[data-map-id]')
+      end
+
+      it 'should render an empty team locations table for the JavaScript to fill' do
+        expect(response.body).to have_css('table#team-locations tbody')
+        expect(response.body).not_to have_css('table#team-locations tbody tr')
+      end
     end
   end
 end
