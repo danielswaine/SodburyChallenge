@@ -4,87 +4,110 @@ RSpec.describe Challenge, type: :request do
   let(:user) { create(:user) }
   let(:challenge) { create(:challenge) }
 
-  describe 'non-logged in user' do
-    after(:each) do
+  shared_examples 'a page requiring login' do
+    it 'redirects to the login page with a message' do
+      subject
+      expect(response).to redirect_to login_path
       follow_redirect!
       expect(flash[:danger]).to be_present
       expect(response.body).to include('Please log in to manage challenges.')
     end
+  end
 
+  describe 'non-logged in user' do
     describe 'get index' do
-      before { get challenges_path }
-      it { expect(response).to redirect_to login_path }
+      subject { get challenges_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get show' do
-      after(:each) { expect(response).to redirect_to login_path }
-
       context 'html' do
-        it 'should redirect to "/login"' do
-          get challenge_path(challenge), format: :html
-        end
+        subject { get challenge_path(challenge), format: :html }
+        it_behaves_like 'a page requiring login'
       end
 
       context 'pdf' do
-        it 'should redirect to "/login"' do
-          get challenge_path(challenge), format: :pdf
-        end
+        subject { get challenge_path(challenge), format: :pdf }
+        it_behaves_like 'a page requiring login'
       end
     end
 
     describe 'get clipper' do
-      before { get clipper_path(challenge) }
-      it { expect(response).to redirect_to login_path }
+      subject { get clipper_path(challenge) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get master list' do
-      before { get master_list_path(challenge) }
-      it { expect(response).to redirect_to login_path }
+      subject { get master_list_path(challenge) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get team certificates' do
-      before { get team_certificates_path(challenge) }
-      it { expect(response).to redirect_to login_path }
+      subject { get team_certificates_path(challenge) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get statistics' do
-      before { get statistics_path(challenge) }
-      it { expect(response).to redirect_to login_path }
+      subject { get statistics_path(challenge) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get map update' do
-      before { get '/challenges/1/map/update' }
-      it { expect(response).to redirect_to login_path }
+      subject { get map_update_path(challenge) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get map' do
-      before { get map_path(challenge) }
-      it { expect(response).to redirect_to login_path }
+      subject { get map_path(challenge) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'patch publish' do
-      before { patch publish_path(challenge) }
-      it { expect(response).to redirect_to login_path }
+      subject { patch publish_path(challenge) }
+      it_behaves_like 'a page requiring login'
+
+      it 'should not publish the challenge' do
+        subject
+        expect(challenge.reload.published).to be false
+      end
+    end
+
+    describe 'put publish' do
+      subject { put publish_path(challenge) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get new' do
-      before { get new_challenge_path }
-      it { expect(response).to redirect_to login_path }
+      subject { get new_challenge_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to create action' do
-      before { post challenges_path }
-      it { expect(response).to redirect_to login_path }
+      subject { post challenges_path, challenge: { date: Date.today, time_allowed: 5 } }
+      it_behaves_like 'a page requiring login'
+
+      it 'should not create a challenge' do
+        expect { subject }.not_to change(Challenge, :count)
+      end
     end
 
     describe 'submitting to update action' do
-      before { patch challenge_path(challenge) }
-      it { expect(response).to redirect_to login_path }
+      subject { patch challenge_path(challenge), challenge: { time_allowed: 8 } }
+      it_behaves_like 'a page requiring login'
+
+      it 'should not update the challenge' do
+        expect { subject }.not_to change { challenge.reload.time_allowed }
+      end
     end
 
     describe 'submitting to destroy action' do
-      before { delete challenge_path(challenge) }
-      it { expect(response).to redirect_to login_path }
+      subject { delete challenge_path(challenge) }
+      it_behaves_like 'a page requiring login'
+
+      it 'should not destroy the challenge' do
+        challenge
+        expect { subject }.not_to change(Challenge, :count)
+      end
     end
   end
 
@@ -104,8 +127,6 @@ RSpec.describe Challenge, type: :request do
     end
 
     describe 'show' do
-      before { sign_in user }
-
       it 'assigns @goals' do
         g1 = create(:goal, challenge: challenge)
         g2 = create(:goal, challenge: challenge)
@@ -136,9 +157,16 @@ RSpec.describe Challenge, type: :request do
         context 'when checkpoints to display' do
           it 'should download pdf' do
             create(:goal, challenge: challenge)
-            get checkpoints_path, format: :pdf
+            get challenge_path(challenge), format: :pdf
             expect(response.content_type).to eq('application/pdf')
           end
+        end
+      end
+
+      context 'when the challenge does not exist' do
+        # Rails turns RecordNotFound into a 404 page in production
+        it 'should raise RecordNotFound' do
+          expect { get challenge_path(0) }.to raise_error(ActiveRecord::RecordNotFound)
         end
       end
     end
@@ -171,6 +199,12 @@ RSpec.describe Challenge, type: :request do
           get clipper_path(challenge), format: :pdf
           expect(response.content_type).to eq('application/pdf')
         end
+      end
+
+      it 'should respond 406 Not Acceptable to html',
+         skip: 'Bug: only a PDF template exists, so HTML raises MissingTemplate (500)' do
+        get clipper_path(challenge)
+        expect(response).to have_http_status(:not_acceptable)
       end
     end
 
@@ -275,6 +309,15 @@ RSpec.describe Challenge, type: :request do
           expect(Challenge.count).to eq(0)
           expect(response).to render_template(:new)
         end
+
+        ['', '0', '-1', '1.5', 'five'].each do |hours|
+          it "should not create a challenge with time allowed #{hours.inspect}" do
+            post challenges_path, { challenge: { date: Date.today, time_allowed: hours } }
+            expect(Challenge.count).to eq(0)
+            expect(response).to render_template(:new)
+            expect(response.body).to have_css('#error_explanation li', text: 'Time allowed')
+          end
+        end
       end
 
       context 'with valid information' do
@@ -284,6 +327,7 @@ RSpec.describe Challenge, type: :request do
             time_allowed: 5
           } }
           expect(Challenge.count).to eq(1)
+          expect(Challenge.last).to have_attributes(date: Date.today, time_allowed: 5)
           expect(response).to redirect_to challenges_path
           follow_redirect!
           expect(flash[:success]).to be_present
@@ -294,8 +338,9 @@ RSpec.describe Challenge, type: :request do
     end
 
     describe 'destroy' do
+      let!(:challenge) { create(:challenge) }
+
       it 'should destroy challenge' do
-        get challenge_path(challenge)
         delete challenge_path(challenge)
         expect(Challenge.count).to eq(0)
         expect(response).to redirect_to challenges_path
@@ -306,7 +351,7 @@ RSpec.describe Challenge, type: :request do
     end
 
     describe 'update' do
-      bonus = '{ visit: 22, value: 15 }'.freeze
+      let(:bonus) { '{ visit: 22, value: 15 }' }
 
       context 'with invalid bonus' do
         it 'assigns @challenge' do
@@ -319,7 +364,7 @@ RSpec.describe Challenge, type: :request do
           expect(response).to render_template(:show)
           expect(flash[:danger]).to be_present
           expect(response.body).to include('Bonus is incorrectly formatted.')
-          expect(challenge.bonus_one).not_to eq('invalid')
+          expect(challenge.reload.bonus_one).not_to eq('invalid')
         end
       end
 
@@ -342,6 +387,13 @@ RSpec.describe Challenge, type: :request do
           expect(response.body).to include('Challenge updated.')
           expect(response.body).to include('Manage Challenges')
         end
+
+        it 'should save the bonus in a tidy format' do
+          patch challenge_path(challenge), {
+            challenge: { bonus_one: '{visit:22,value:15}' }
+          }
+          expect(challenge.reload.bonus_one).to eq(bonus)
+        end
       end
     end
 
@@ -350,7 +402,8 @@ RSpec.describe Challenge, type: :request do
         it 'should not publish' do
           create(:team, challenge: challenge, score: 10)
           create(:team, challenge: challenge)
-          patch publish_path(challenge), id: challenge.id
+          patch publish_path(challenge)
+          expect(challenge.reload.published).to be false
           expect(response).to redirect_to teams_path
           follow_redirect!
           expect(flash[:danger]).to be_present
@@ -365,10 +418,22 @@ RSpec.describe Challenge, type: :request do
           it 'should publish results' do
             create_list(:team, 2, challenge: challenge, score: 10)
             patch publish_path(challenge)
+            expect(challenge.reload.published).to be true
             expect(response).to redirect_to results_path
             follow_redirect!
             expect(flash[:success]).to be_present
             expect(response.body).to include('Results published successfully.')
+          end
+        end
+
+        context 'when already published' do
+          # Publishing again is harmless and simply succeeds
+          it 'should stay published' do
+            published = create(:challenge, :published)
+            create(:team, challenge: published, score: 10)
+            patch publish_path(published)
+            expect(published.reload.published).to be true
+            expect(response).to redirect_to results_path
           end
         end
 
@@ -454,7 +519,7 @@ RSpec.describe Challenge, type: :request do
       let(:json) { JSON.parse(response.body) }
 
       def get_map_update(for_challenge = challenge)
-        get "/challenges/#{for_challenge.id}/map/update"
+        get map_update_path(for_challenge)
       end
 
       it 'should render json' do
