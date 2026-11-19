@@ -31,8 +31,22 @@ RSpec.describe Team, type: :model do
           .is_at_most(70).with_long_message('is too long')
       end
 
-      # Non-ascii character?
-      it 'should not allow invalid characters'
+      context 'with characters outside printable ASCII' do
+        let(:valid_names) do
+          ["O'Brien's Team", 'Team 1 - Blue (A)', 'Mud & Glory!']
+        end
+        let(:invalid_names) do
+          ['Café Crew', 'Team ☃ Snow', "Tab\tTeam", "New\nLine Team"]
+        end
+
+        it { is_expected.to allow_values(*valid_names).for(:name) }
+
+        it 'should not allow invalid characters' do
+          is_expected.not_to allow_values(*invalid_names)
+            .for(:name)
+            .with_message('contains invalid characters')
+        end
+      end
     end
 
     context 'when given visited checkpoints' do
@@ -382,6 +396,54 @@ RSpec.describe Team, type: :model do
       end
     end
 
-    it 'should handle times >= 12 hours (lateness_in_minutes)'
+    context 'when times are >= 12 hours apart (lateness_in_minutes)' do
+      it 'treats a return just after midnight as late, not early' do
+        team.update(
+          visited: compulsory + goals,
+          actual_start_time: '18:50', # expected finish 23:50
+          phone_in_time: '21:20',
+          finish_time: '00:10'
+        )
+        team.valid?
+        expect(team.disqualified).to eq(false)
+        expect(team.score).to eq(120)
+      end
+
+      it 'treats a return just before midnight as early, not late' do
+        team.update(
+          visited: compulsory + goals,
+          actual_start_time: '19:10', # expected finish 00:10
+          phone_in_time: '21:40',
+          finish_time: '23:50'
+        )
+        team.valid?
+        expect(team.disqualified).to eq(false)
+        expect(team.score).to eq(140)
+      end
+
+      it 'disqualifies a return over 30 minutes late across midnight' do
+        team.update(
+          visited: compulsory + goals,
+          actual_start_time: '18:50', # expected finish 23:50
+          phone_in_time: '21:20',
+          finish_time: '00:30'
+        )
+        team.valid?
+        expect(team.disqualified).to eq(true)
+        expect(team.score).to eq(110)
+      end
+
+      it 'handles a phone in either side of midnight' do
+        team.update(
+          visited: compulsory + goals,
+          actual_start_time: '21:40', # expected phone in 00:10
+          phone_in_time: '23:55',
+          finish_time: '02:40'
+        )
+        team.valid?
+        expect(team.disqualified).to eq(false)
+        expect(team.score).to eq(125)
+      end
+    end
   end
 end
