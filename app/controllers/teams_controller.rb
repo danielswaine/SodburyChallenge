@@ -9,12 +9,15 @@ class TeamsController < ApplicationController
     @challenges = Challenge.all
     respond_to do |format|
       format.html # index.html.erb
-      format.pdf # index.pdf.prawn
+      format.pdf do # index.pdf.prawn
+        redirect_with_no_teams_flash unless teams_on_date?
+      end
     end
   end
 
   def public_times
     @challenges = Challenge.all
+    redirect_with_no_teams_flash unless teams_on_date?
   end
 
   # GET /teams/new
@@ -25,8 +28,13 @@ class TeamsController < ApplicationController
   # GET /teams/:id/edit
   def edit
     respond_to do |format|
-      format.html # show.html.erb
-      format.pdf # show.pdf.prawn
+      format.html # edit.html.erb
+      format.pdf do # edit.pdf.prawn
+        if @team.members.empty?
+          flash[:danger] = 'No members added.'
+          redirect_to edit_team_path(@team)
+        end
+      end
     end
   end
 
@@ -88,6 +96,15 @@ class TeamsController < ApplicationController
 
   def find_team
     @team = Team.find(params[:id])
+  end
+
+  def teams_on_date?
+    Team.joins(:challenge).where(challenges: { date: params[:date] }).exists?
+  end
+
+  def redirect_with_no_teams_flash
+    flash[:danger] = 'No teams added.'
+    redirect_to teams_path
   end
 
   def team_params

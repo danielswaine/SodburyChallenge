@@ -92,8 +92,7 @@ RSpec.describe Team, type: :request do
         end
 
         context 'when no teams on that date' do
-          it 'should redirect to teams saying no teams have been added',
-             skip: 'Bug: downloads blank start times instead' do
+          it 'should redirect to teams saying no teams have been added' do
             get teams_path(date: challenge.date), format: :pdf
             expect_redirect_with_flash(teams_path, danger: 'No teams added.')
           end
@@ -109,8 +108,7 @@ RSpec.describe Team, type: :request do
       end
 
       context 'when no teams on that date' do
-        it 'should redirect to teams saying no teams have been added',
-           skip: 'Bug: downloads blank start times instead' do
+        it 'should redirect to teams saying no teams have been added' do
           get public_times_path(date: challenge.date), format: :pdf
           expect_redirect_with_flash(teams_path, danger: 'No teams added.')
         end
@@ -338,8 +336,7 @@ RSpec.describe Team, type: :request do
         end
 
         context 'when the team has no members' do
-          it 'should redirect to the team saying no members have been added',
-             skip: 'Bug: downloads blank certificates instead' do
+          it 'should redirect to the team saying no members have been added' do
             get edit_team_path(team), format: :pdf
             expect_redirect_with_flash(edit_team_path(team), danger: 'No members added.')
           end
