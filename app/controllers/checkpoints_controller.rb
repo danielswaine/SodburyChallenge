@@ -9,7 +9,13 @@ class CheckpointsController < ApplicationController
         @checkpoints = Checkpoint.paginate(page: params[:page], per_page: 20)
                                  .order(:number)
       end
-      format.pdf { @checkpoints = Checkpoint.all.order(:number) }
+      format.pdf do
+        @checkpoints = Checkpoint.all.order(:number)
+        if @checkpoints.empty?
+          flash[:danger] = 'No checkpoints added.'
+          redirect_to checkpoints_path
+        end
+      end
     end
   end
 
