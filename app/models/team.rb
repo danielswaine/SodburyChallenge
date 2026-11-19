@@ -4,6 +4,8 @@ class Team < ActiveRecord::Base
   enum group: [:scouts, :explorers, :non_competitive,
                :network, :leaders, :guides, :rangers]
 
+  scope :on_date, ->(date) { joins(:challenge).where(challenges: { date: date }) }
+
   before_save do
     self.name = name.titleize
 

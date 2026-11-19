@@ -99,7 +99,7 @@ class TeamsController < ApplicationController
   end
 
   def teams_on_date?
-    Team.joins(:challenge).where(challenges: { date: params[:date] }).exists?
+    Team.on_date(params[:date]).exists?
   end
 
   def redirect_with_no_teams_flash

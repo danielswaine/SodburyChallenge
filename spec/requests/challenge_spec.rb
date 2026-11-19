@@ -142,8 +142,7 @@ RSpec.describe Challenge, type: :request do
 
       context 'pdf' do
         context 'when no checkpoints to display' do
-          it 'redirects to the challenge saying no checkpoints have been added',
-             skip: 'Bug: downloads a team sheet with no checkpoints instead' do
+          it 'redirects to the challenge saying no checkpoints have been added' do
             get challenge_path(challenge), format: :pdf
             expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
           end
@@ -225,8 +224,7 @@ RSpec.describe Challenge, type: :request do
       end
 
       context 'when no checkpoints to display' do
-        it 'redirects to the challenge saying no checkpoints have been added',
-           skip: 'Bug: downloads a PDF with an empty table instead' do
+        it 'redirects to the challenge saying no checkpoints have been added' do
           get master_list_path(challenge, date: challenge.date), format: :pdf
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
         end
@@ -241,8 +239,7 @@ RSpec.describe Challenge, type: :request do
       end
 
       context 'without a date' do
-        it 'redirects to the challenge saying no checkpoints have been added',
-           skip: 'Bug: master_list.pdf.prawn calls Date.parse(nil) and raises' do
+        it 'redirects to the challenge saying no checkpoints have been added' do
           create(:goal, challenge: challenge)
           get master_list_path(challenge), format: :pdf
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
@@ -266,16 +263,14 @@ RSpec.describe Challenge, type: :request do
       end
 
       context 'when no teams to display' do
-        it 'redirects to the challenge saying no teams have been added',
-           skip: 'Bug: downloads blank certificates instead' do
+        it 'redirects to the challenge saying no teams have been added' do
           get team_certificates_path(challenge, date: challenge.date), format: :pdf
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No teams added.')
         end
       end
 
       context 'without a date' do
-        it 'redirects to the challenge saying no teams have been added',
-           skip: 'Bug: downloads blank certificates instead' do
+        it 'redirects to the challenge saying no teams have been added' do
           create(:team, challenge: challenge)
           get team_certificates_path(challenge), format: :pdf
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No teams added.')

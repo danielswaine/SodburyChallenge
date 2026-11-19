@@ -15,7 +15,12 @@ class ChallengesController < ApplicationController
     @goals ||= @challenge.goals
     respond_to do |format|
       format.html # show.html.erb
-      format.pdf # show.pdf.prawn
+      format.pdf do # show.pdf.prawn
+        if @goals.empty?
+          flash[:danger] = 'No checkpoints added.'
+          redirect_to challenge_path(@challenge)
+        end
+      end
     end
   end
 
@@ -27,10 +32,18 @@ class ChallengesController < ApplicationController
                       .flatten
                       .group_by(&:checkpoint_id)
                       .sort
+    return unless @goals.empty?
+
+    flash[:danger] = 'No checkpoints added.'
+    redirect_to challenge_path(params[:id])
   end
 
   def team_certificates
     @challenges = Challenge.where(date: params[:date])
+    return if Team.on_date(params[:date]).exists?
+
+    flash[:danger] = 'No teams added.'
+    redirect_to challenge_path(params[:id])
   end
 
   def new
