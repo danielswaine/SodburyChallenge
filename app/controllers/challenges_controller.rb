@@ -24,7 +24,12 @@ class ChallengesController < ApplicationController
     end
   end
 
-  def clipper; end
+  def clipper
+    return if @challenge.goals.where(start_point: false).exists?
+
+    flash[:danger] = 'No checkpoints added.'
+    redirect_to challenge_path(@challenge)
+  end
 
   def master_list
     @goals = Challenge.where(date: params[:date])

@@ -178,18 +178,17 @@ RSpec.describe Challenge, type: :request do
       end
 
       context 'with no goals or start points' do
-        it 'redirects to the challenge saying no checkpoints have been added',
-           skip: 'Bug: downloads an empty clipper sheet instead' do
+        it 'redirects to the challenge saying no checkpoints have been added' do
           get clipper_path(challenge), format: :pdf
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
         end
       end
 
       context 'with only start points' do
-        it 'downloads pdf' do
+        it 'redirects to the challenge saying no checkpoints have been added' do
           create(:goal, :start_point, challenge: challenge)
           get clipper_path(challenge), format: :pdf
-          expect(response.content_type).to eq('application/pdf')
+          expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
         end
       end
 
