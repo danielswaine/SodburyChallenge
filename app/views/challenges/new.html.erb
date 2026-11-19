@@ -29,7 +29,9 @@
       </script>
 
       <%= f.label :time_allowed, "Time Allowed", class: 'vspace' %>
-      <%= f.text_field :time_allowed, class: 'form-control' %>
+      <%= f.select :time_allowed,
+                   Challenge::TIME_ALLOWED_OPTIONS.map { |hours| ["#{hours} hours", hours] },
+                   {}, class: 'form-control' %>
 
     </div>
   </div>

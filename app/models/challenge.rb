@@ -3,15 +3,16 @@ class Challenge < ActiveRecord::Base
   has_many :checkpoints, through: :goals
   has_many :teams, inverse_of: :challenge, dependent: :destroy
 
+  TIME_ALLOWED_OPTIONS = [5, 8].freeze
+
   validates :date, presence: true
 
   validates :time_allowed, presence: true
   validates(
     :time_allowed,
-    numericality: {
-      greater_than: 0,
-      only_integer: true,
-      message: 'must be an integer number of hours'
+    inclusion: {
+      in: TIME_ALLOWED_OPTIONS,
+      message: 'must be 5 or 8 hours'
     },
     if: 'time_allowed.present?'
   )

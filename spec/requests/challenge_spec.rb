@@ -298,7 +298,7 @@ RSpec.describe Challenge, type: :request do
           expect(response).to render_template(:new)
         end
 
-        ['', '0', '-1', '1.5', 'five'].each do |hours|
+        ['', '0', '-1', '1.5', 'five', '6', '12'].each do |hours|
           it "does not create a challenge with time allowed #{hours.inspect}" do
             post challenges_path, { challenge: { date: Date.today, time_allowed: hours } }
             expect(Challenge.count).to eq(0)

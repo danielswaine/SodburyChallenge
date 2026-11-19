@@ -17,11 +17,12 @@ RSpec.describe Challenge, type: :model do
     it { is_expected.to validate_presence_of(:date) }
 
     context 'when given a new time allowed value' do
+      it { is_expected.to validate_presence_of(:time_allowed) }
+
       it do
-        should validate_numericality_of(:time_allowed)
-          .is_greater_than(0)
-          .only_integer
-          .with_message('must be an integer number of hours')
+        is_expected.to validate_inclusion_of(:time_allowed)
+          .in_array([5, 8])
+          .with_message('must be 5 or 8 hours')
       end
     end
 
