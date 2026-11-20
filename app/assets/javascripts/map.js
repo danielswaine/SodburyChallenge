@@ -17,7 +17,7 @@ function updateMap() {
 
     /* Clear down ready for new data */
     markers.forEach(function (e) { e.map = null })
-    routes.forEach(function (e) { e.setMap(null) })
+    routes.forEach(hideRoute)
     $(table).children('tr').remove()
 
     $.each(data.locations || [], function (_, value) {
@@ -49,13 +49,20 @@ function updateMap() {
       })
 
       // routeColour = '#' + Math.floor(Math.random()*16777215).toString(16)
-      routes[index] = new google.maps.Polyline({
-        path: routeCoordinates,
-        geodesic: true,
-        strokeColor: 'green',
-        strokeOpacity: 1.0,
-        strokeWeight: 2
-      })
+      routes[index] = {
+        line: new google.maps.Polyline({
+          path: routeCoordinates,
+          geodesic: true,
+          strokeColor: 'green',
+          strokeOpacity: 1.0,
+          strokeWeight: 2
+        }),
+        /* A small green dot at each reported position, hidden with the line. */
+        dots: route.map(function (e, i) {
+          var time = new Date(e.timestamp).toLocaleString('en-GB', { timeZone: 'Europe/London' })
+          return routeDot(routeCoordinates[i], time)
+        })
+      }
 
       var info = '<b>Team:</b> ' + value.team_number + '<br><b>Time:</b> ' + ts
 
@@ -66,8 +73,8 @@ function updateMap() {
       var route = routes[index]
 
       currentRow.addEventListener('click', function () {
-        routes.forEach(function (e) { e.setMap(null) })
-        route.setMap(map)
+        routes.forEach(hideRoute)
+        showRoute(route)
         map.panTo(teamPosition)
         // map.setZoom(15)
       })
@@ -100,6 +107,34 @@ function updateMap() {
   })
 }
 
+function routeDot(pos, time) {
+  var dot = document.createElement('div')
+  dot.style.width = '8px'
+  dot.style.height = '8px'
+  dot.style.borderRadius = '50%'
+  dot.style.backgroundColor = 'green'
+
+  /* The title shows the time as a tooltip when hovering over the dot. */
+  return new google.maps.marker.AdvancedMarkerElement({
+    map: null,
+    position: new google.maps.LatLng(pos.lat, pos.lng),
+    content: dot,
+    title: time,
+    anchorLeft: '-50%',
+    anchorTop: '-50%'
+  })
+}
+
+function showRoute(route) {
+  route.line.setMap(map)
+  route.dots.forEach(function (dot) { dot.map = map })
+}
+
+function hideRoute(route) {
+  route.line.setMap(null)
+  route.dots.forEach(function (dot) { dot.map = null })
+}
+
 function addMarker(map, pos, num, color, info) {
   var infowindow = new google.maps.InfoWindow({
     content: info
@@ -108,7 +143,8 @@ function addMarker(map, pos, num, color, info) {
     background: color,
     borderColor: color,
     glyphColor: '#FFF',
-    glyphText: num.toString()
+    glyphText: num.toString(),
+    scale: 0.7 /* 70% of the default pin size */
   })
   var marker = new google.maps.marker.AdvancedMarkerElement({
     map: map,
