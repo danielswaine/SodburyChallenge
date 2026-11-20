@@ -37,8 +37,8 @@ RSpec.describe KoreWebhookAuthentication do
   end
 
   def request_env(path: webhook_path, body: self.body, signature: nil, forwarded_proto: 'https',
-                  method: 'POST')
-    env = Rack::MockRequest.env_for("https://#{host}#{path}", method: method, input: body)
+                  method: 'POST', scheme: 'https')
+    env = Rack::MockRequest.env_for("#{scheme}://#{host}#{path}", method: method, input: body)
     env['REQUEST_PATH'] = path
     env['HTTP_HOST'] = host
     env['HTTP_X_FORWARDED_PROTO'] = forwarded_proto if forwarded_proto
@@ -49,6 +49,21 @@ RSpec.describe KoreWebhookAuthentication do
   def call(env)
     status, _headers, response_body = middleware.call(env)
     [status, response_body.join]
+  end
+
+  describe 'setting up' do
+    it 'refuses to start without a secret' do
+      expect { described_class.new(app, nil, '/receive/sms') }
+        .to raise_error(ArgumentError, /KORE_WEBHOOK_SECRET/)
+      expect { described_class.new(app, '', '/receive/sms') }
+        .to raise_error(ArgumentError, /KORE_WEBHOOK_SECRET/)
+    end
+
+    it 'refuses to start without TWILIO_APP_TOKEN' do
+      ENV.delete('TWILIO_APP_TOKEN')
+      expect { described_class.new(app, secret, '/receive/sms') }
+        .to raise_error(KeyError, /TWILIO_APP_TOKEN/)
+    end
   end
 
   describe 'requests to other paths' do
@@ -81,8 +96,10 @@ RSpec.describe KoreWebhookAuthentication do
 
     shared_examples 'an unauthorized request' do
       it 'responds 401 without calling the app' do
-        status, response_body = call(env)
+        status, headers, response_body = middleware.call(env)
+        response_body = response_body.join
         expect(status).to eq(401)
+        expect(headers['Content-Type']).to eq('text/plain')
         expect(response_body).to eq('Unauthorized')
         expect(@app_called).to be_nil
       end
@@ -114,8 +131,7 @@ RSpec.describe KoreWebhookAuthentication do
     end
 
     context 'without a signature' do
-      it 'responds 401 without calling the app',
-         skip: 'Bug: secure_compare is given nil, which raises NoMethodError (500)' do
+      it 'responds 401 without calling the app' do
         status, = call(request_env(signature: nil))
         expect(status).to eq(401)
         expect(@app_called).to be_nil
@@ -123,15 +139,30 @@ RSpec.describe KoreWebhookAuthentication do
     end
 
     context 'without an X-Forwarded-Proto header' do
-      it "uses the request's own scheme",
-         skip: 'Bug: the header is concatenated directly, so nil raises TypeError (500)' do
+      it "uses the request's own scheme" do
         status, = call(request_env(signature: sign(body), forwarded_proto: nil))
         expect(status).to eq(200)
       end
     end
 
-    it 'uses the secret it was given',
-       skip: 'Bug: ignores its webhook_secret argument and reads ENV["KORE_WEBHOOK_SECRET"]' do
+    context 'when the proxy received https but passed it on over http' do
+      it 'uses the X-Forwarded-Proto scheme' do
+        status, = call(request_env(scheme: 'http', forwarded_proto: 'https', signature: sign(body)))
+        expect(status).to eq(200)
+      end
+    end
+
+    context "when the server doesn't set REQUEST_PATH" do
+      it 'still checks the signature' do
+        env = request_env(signature: 'f' * 64)
+        env.delete('REQUEST_PATH')
+        status, = call(env)
+        expect(status).to eq(401)
+        expect(@app_called).to be_nil
+      end
+    end
+
+    it 'uses the secret it was given' do
       ENV['KORE_WEBHOOK_SECRET'] = 'some-other-secret'
       status, = call(request_env(signature: sign(body)))
       expect(status).to eq(200)
