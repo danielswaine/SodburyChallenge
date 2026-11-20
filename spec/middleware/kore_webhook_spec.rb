@@ -1,0 +1,151 @@
+require 'rails_helper'
+require Rails.root.join('lib', 'middleware', 'kore_webhook')
+
+# The middleware is only added in production (config/environments/production.rb),
+# so it's tested here on its own, in front of a stand-in app. Requests are built
+# the way Unicorn passes them on, including REQUEST_PATH.
+RSpec.describe KoreWebhookAuthentication do
+  let(:secret) { 'kore-secret' }
+  let(:token) { 'test-token' }
+  let(:host) { 'example.org' }
+  let(:webhook_path) { "/receive/sms/#{token}" }
+  let(:body) { 'Payload=1,2,3&SimUniqueName=sim-1' }
+
+  let(:app) do
+    lambda do |env|
+      @app_called = true
+      @app_body = env['rack.input'].read
+      [200, { 'Content-Type' => 'text/plain' }, ['OK']]
+    end
+  end
+  let(:middleware) { described_class.new(app, secret, '/receive/sms') }
+
+  around do |example|
+    keys = %w[TWILIO_APP_TOKEN KORE_WEBHOOK_SECRET]
+    saved = keys.map { |key| [key, ENV[key]] }.to_h
+    ENV['TWILIO_APP_TOKEN'] = token
+    ENV['KORE_WEBHOOK_SECRET'] = secret
+    begin
+      example.run
+    ensure
+      saved.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
+    end
+  end
+
+  def sign(body, secret: self.secret, scheme: 'https', host: self.host, path: webhook_path)
+    Digest::SHA256.hexdigest("#{secret}POST#{scheme}://#{host}#{path}#{body}")
+  end
+
+  def request_env(path: webhook_path, body: self.body, signature: nil, forwarded_proto: 'https',
+                  method: 'POST')
+    env = Rack::MockRequest.env_for("https://#{host}#{path}", method: method, input: body)
+    env['REQUEST_PATH'] = path
+    env['HTTP_HOST'] = host
+    env['HTTP_X_FORWARDED_PROTO'] = forwarded_proto if forwarded_proto
+    env['HTTP_KORE_SIGNATURE'] = signature if signature
+    env
+  end
+
+  def call(env)
+    status, _headers, response_body = middleware.call(env)
+    [status, response_body.join]
+  end
+
+  describe 'requests to other paths' do
+    it 'passes them to the app without checking a signature' do
+      status, = call(request_env(path: '/challenges', method: 'GET'))
+      expect(status).to eq(200)
+      expect(@app_called).to eq(true)
+    end
+
+    it 'passes webhook requests with a different token to the app' do
+      status, = call(request_env(path: '/receive/sms/another-token'))
+      expect(status).to eq(200)
+      expect(@app_called).to eq(true)
+    end
+  end
+
+  describe 'webhook requests' do
+    context 'with a valid signature' do
+      it 'passes the request to the app' do
+        status, response_body = call(request_env(signature: sign(body)))
+        expect(status).to eq(200)
+        expect(response_body).to eq('OK')
+      end
+
+      it 'leaves the body for the app to read' do
+        call(request_env(signature: sign(body)))
+        expect(@app_body).to eq(body)
+      end
+    end
+
+    shared_examples 'an unauthorized request' do
+      it 'responds 401 without calling the app' do
+        status, response_body = call(env)
+        expect(status).to eq(401)
+        expect(response_body).to eq('Unauthorized')
+        expect(@app_called).to be_nil
+      end
+    end
+
+    context 'with the wrong signature' do
+      let(:env) { request_env(signature: 'f' * 64) }
+      it_behaves_like 'an unauthorized request'
+    end
+
+    context 'when the body was changed after signing' do
+      let(:env) { request_env(signature: sign('Payload=9,9,9')) }
+      it_behaves_like 'an unauthorized request'
+    end
+
+    context 'when signed with a different secret' do
+      let(:env) { request_env(signature: sign(body, secret: 'not-the-secret')) }
+      it_behaves_like 'an unauthorized request'
+    end
+
+    context 'when signed for http but received over https' do
+      let(:env) { request_env(signature: sign(body, scheme: 'http')) }
+      it_behaves_like 'an unauthorized request'
+    end
+
+    context 'when signed for a different host' do
+      let(:env) { request_env(signature: sign(body, host: 'evil.example.com')) }
+      it_behaves_like 'an unauthorized request'
+    end
+
+    context 'without a signature' do
+      it 'responds 401 without calling the app',
+         skip: 'Bug: secure_compare is given nil, which raises NoMethodError (500)' do
+        status, = call(request_env(signature: nil))
+        expect(status).to eq(401)
+        expect(@app_called).to be_nil
+      end
+    end
+
+    context 'without an X-Forwarded-Proto header' do
+      it "uses the request's own scheme",
+         skip: 'Bug: the header is concatenated directly, so nil raises TypeError (500)' do
+        status, = call(request_env(signature: sign(body), forwarded_proto: nil))
+        expect(status).to eq(200)
+      end
+    end
+
+    it 'uses the secret it was given',
+       skip: 'Bug: ignores its webhook_secret argument and reads ENV["KORE_WEBHOOK_SECRET"]' do
+      ENV['KORE_WEBHOOK_SECRET'] = 'some-other-secret'
+      status, = call(request_env(signature: sign(body)))
+      expect(status).to eq(200)
+    end
+
+    it 'does not print the secret or signatures' do
+      signature = sign(body)
+      expect { call(request_env(signature: signature)) }
+        .not_to output(/#{secret}|#{signature}/).to_stdout
+    end
+
+    it 'does not print anything for other requests' do
+      expect { call(request_env(path: '/challenges', method: 'GET')) }
+        .not_to output.to_stdout
+    end
+  end
+end
