@@ -2,7 +2,7 @@
 <%= content_for(:body_attributes) do %> data-no-turbolink <% end %>
 
 <% if logged_in? %>
- <script src="https://maps.googleapis.com/maps/api/js?key=<%= ENV["GOOGLE_MAPS_APIKEY"] %>&callback=initMap" async defer></script>
+ <script async src="https://maps.googleapis.com/maps/api/js?key=<%= ENV["GOOGLE_MAPS_APIKEY"] %>&loading=async&callback=initMap"></script>
 <% end %>
 
 <div class="row">
@@ -25,7 +25,7 @@
 
 <div class="row">
   <div class="col-md-12 col xs-12">
-    <div id="map" class="vspace"></div>
+    <div id="map" class="vspace" data-map-id="d22f8ad4ce631e62ad38eab7"></div>
   </div>
 </div>
 
@@ -50,4 +50,3 @@
     </table>
   </div>
 </div>
-

@@ -7,16 +7,20 @@ function updateMap() {
 
   $.ajax({
     type: 'GET',
-    url: window.location.pathname + '/update'
+    url: window.location.pathname.replace(/\/$/, '') + '/update',
+    dataType: 'json'
+  }).fail(function (xhr) {
+    /* Logged out: reload, which goes to the login page and back here after. */
+    if (xhr.status === 401) { window.location.reload() }
   }).done(function evaluate(data) {
     var index = 0
 
     /* Clear down ready for new data */
-    markers.forEach(function (e) { e.setMap(null) })
+    markers.forEach(function (e) { e.map = null })
     routes.forEach(function (e) { e.setMap(null) })
     $(table).children('tr').remove()
 
-    $.each(data.locations, function (_, value) {
+    $.each(data.locations || [], function (_, value) {
       route = value.route
       value = value.latest
       ts = new Date(value.timestamp).toLocaleString('en-GB', { timeZone: 'Europe/London' })
@@ -70,11 +74,10 @@ function updateMap() {
 
       markers[index] = addMarker(map, position, value.team_number, 'green', info)
       // markers[index] = addMarker(map, position, value.team_number, routeColour, info)
-      markers[index].setMap(map)
       index++
     })
 
-    $.each(data.goals, function (_, value) {
+    $.each(data.goals || [], function (_, value) {
       var info = ''
       var position = gridref2latlon(value.grid_reference.toString())
 
@@ -92,42 +95,31 @@ function updateMap() {
         return (e.start || e.compulsory) === true
       }) ? 'purple' : 'red'
       markers[index] = addMarker(map, position, value.number, colour, info)
-      markers[index].setMap(map)
       index++
     })
   })
-}
-
-function pinSymbol(color) {
-  return {
-    path: 'M 0,0 C -2,-20 -10,-22 -10,-30 A 10,10 0 1,1 10,-30 C 10,-22 2,-20 0,0 z',
-    fillColor: color,
-    fillOpacity: 1,
-    labelOrigin: new google.maps.Point(0, -30),
-    strokeColor: '#000',
-    strokeWeight: 2,
-    scale: 1
-  }
 }
 
 function addMarker(map, pos, num, color, info) {
   var infowindow = new google.maps.InfoWindow({
     content: info
   })
-  var markerOptions = {
+  var pin = new google.maps.marker.PinElement({
+    background: color,
+    borderColor: color,
+    glyphColor: '#FFF',
+    glyphText: num.toString()
+  })
+  var marker = new google.maps.marker.AdvancedMarkerElement({
+    map: map,
     position: new google.maps.LatLng(pos.lat, pos.lng),
-    label: {
-      color: '#FFF',
-      fontSize: '11px',
-      text: num.toString()
-    },
-    icon: pinSymbol(color),
-    optimized: true
-  }
-  var marker = new google.maps.Marker(markerOptions)
+    title: num.toString(),
+    gmpClickable: true
+  })
+  marker.append(pin)
   marker.infowindow = infowindow
-  marker.addListener('click', function () {
-    return this.infowindow.open(map, this)
+  marker.addEventListener('gmp-click', function () {
+    return infowindow.open({ map: map, anchor: marker })
   })
 
   return marker
@@ -150,15 +142,18 @@ function gridref2latlon(gridref) {
 
 var map
 
-function initMap() {
-  updateMap()
-  setInterval(updateMap, 150000)
+async function initMap() {
+  await google.maps.importLibrary('marker')
 
   var center = new google.maps.LatLng(51.593418, -2.399274)
   map = new google.maps.Map(document.getElementById('map'), {
     center: center,
     zoom: 12,
+    mapId: document.getElementById('map').dataset.mapId,
   })
+
+  updateMap()
+  setInterval(updateMap, 150000)
 
   /* Close all info windows when clicking on map */
   google.maps.event.addListener(map, 'click', function (event) {
@@ -173,23 +168,24 @@ function initMap() {
     return
   }
 
-  var myLocation = new google.maps.Marker({
-    icon: {
-      path: google.maps.SymbolPath.CIRCLE,
-      fillColor: 'blue',
-      fillOpacity: 1,
-      strokeWeight: 0,
-      scale: 6
-    }
-  })
+  var locationDot = document.createElement('div')
+  locationDot.style.width = '12px'
+  locationDot.style.height = '12px'
+  locationDot.style.borderRadius = '50%'
+  locationDot.style.backgroundColor = 'blue'
 
-  myLocation.setMap(map)
+  var myLocation = new google.maps.marker.AdvancedMarkerElement({
+    map: map,
+    content: locationDot,
+    anchorLeft: '-50%',
+    anchorTop: '-50%'
+  })
 
   navigator.geolocation.watchPosition(
     function (pos) {
       var lat = pos.coords.latitude
       var long = pos.coords.longitude
-      myLocation.setPosition(new google.maps.LatLng(lat, long))
+      myLocation.position = new google.maps.LatLng(lat, long)
     },
     function (err) {
       alert('ERROR - ' + err.code + ' - ' + err.message)
