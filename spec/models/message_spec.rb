@@ -59,21 +59,31 @@ RSpec.describe Message, type: :model do
       expect(Message.dbm_to_word(-30)).to eq('Excellent')
     end
 
-    it 'classifies -70..-85 as Good' do
+    it 'classifies below -70 down to -85 as Good' do
       expect(Message.dbm_to_word(-80)).to eq('Good')
+      expect(Message.dbm_to_word(-85)).to eq('Good')
       expect(Message.dbm_to_word(-70)).to eq('Excellent') # boundary handled above
     end
 
-    it 'classifies -86..-100 as Fair' do
+    it 'classifies below -85 down to -100 as Fair' do
       expect(Message.dbm_to_word(-90)).to eq('Fair')
+      expect(Message.dbm_to_word(-100)).to eq('Fair')
     end
 
-    it 'classifies <= -100 as Poor' do
+    it 'classifies below -100 as Poor' do
       expect(Message.dbm_to_word(-120)).to eq('Poor')
+    end
+
+    it 'classifies values between the whole-number boundaries' do
+      expect(Message.dbm_to_word(-70.5)).to eq('Good')
+      expect(Message.dbm_to_word(-85.5)).to eq('Fair')
+      expect(Message.dbm_to_word(-100.5)).to eq('Poor')
     end
 
     it 'returns Unknown for nil or odd values' do
       expect(Message.dbm_to_word(nil)).to eq('Unknown')
+      expect(Message.dbm_to_word('-80')).to eq('Unknown')
+      expect(Message.dbm_to_word(Float::NAN)).to eq('Unknown')
     end
   end
 
@@ -97,7 +107,13 @@ RSpec.describe Message, type: :model do
       expect(Message.rssi_to_dbm(31)).to eq('>= -51dBm')
     end
 
+    it 'handles 99 as Not detectable' do
+      expect(Message.rssi_to_dbm(99)).to eq('Not detectable')
+    end
+
     it 'returns Unknown for out of range' do
+      expect(Message.rssi_to_dbm(32)).to eq('Unknown')
+      expect(Message.rssi_to_dbm(98)).to eq('Unknown')
       expect(Message.rssi_to_dbm(999)).to eq('Unknown')
     end
   end
@@ -131,9 +147,29 @@ RSpec.describe Message, type: :model do
       expect(formatted[:mobile_number]).to eq('447700900000')
     end
 
+    it 'shows the battery level and voltage' do
+      expect(Message.format_message(message)[:battery]).to eq('Good (3.7V)')
+    end
+
+    it 'shows only the battery level when there is no voltage' do
+      message.battery_voltage = nil
+      expect(Message.format_message(message)[:battery]).to eq('Good')
+    end
+
+    it 'shows just Unknown when there is no battery reading at all' do
+      message.battery_level = nil
+      message.battery_voltage = ''
+      expect(Message.format_message(message)[:battery]).to eq('Unknown')
+    end
+
     it 'reports Unknown signal when rssi is missing' do
       message.rssi = nil
-      expect(Message.format_message(message)[:rssi]).to eq('Unknown (Unknown)')
+      expect(Message.format_message(message)[:rssi]).to eq('Unknown')
+    end
+
+    it 'reports Not detectable when the modem reports 99' do
+      message.rssi = 99
+      expect(Message.format_message(message)[:rssi]).to eq('Not detectable')
     end
 
     it 'classifies the edge values correctly' do

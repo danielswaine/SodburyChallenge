@@ -49,14 +49,14 @@ class Message < ActiveRecord::Base
 
     if dbm >= -70
       'Excellent'
-    elsif dbm <= -70 && dbm >= -85
+    elsif dbm >= -85
       'Good'
-    elsif dbm <= -86 && dbm >= -100
+    elsif dbm >= -100
       'Fair'
-    elsif dbm <= -100
+    elsif dbm < -100
       'Poor'
     else
-      'Unknown'
+      'Unknown' # NaN, which fails every comparison
     end
   end
 
@@ -71,6 +71,8 @@ class Message < ActiveRecord::Base
       "#{scaled} dBm"
     when 31
       '>= -51dBm'
+    when 99
+      'Not detectable'
     else
       'Unknown'
     end
@@ -96,12 +98,17 @@ class Message < ActiveRecord::Base
 
   def self.format_message(message)
     battery_level = battery_character_to_word(message.battery_level)
+    # Only add the voltage when there is one, so a missing reading is "Unknown"
+    # rather than "Unknown (V)".
+    voltage = message.battery_voltage.to_s.strip
+    battery = voltage.empty? ? battery_level : "#{battery_level} (#{voltage}V)"
     timestamp = message.gps_fix_timestamp
     dbm = rssi_to_dbm(message.rssi)
 
-    # Pull the number out (e.g. "-83 dBm" or "<= -113dBm"; nil for "Unknown")
+    # Pull the number out (e.g. "-83 dBm" or "<= -113dBm") and add a word for it.
+    # "Not detectable" and "Unknown" have no number, so are shown as they are.
     dbm_value = dbm[/-?\d+/]
-    dbm_word = dbm_value ? dbm_to_word(dbm_value.to_i) : 'Unknown'
+    rssi = dbm_value ? "#{dbm} (#{dbm_to_word(dbm_value.to_i)})" : dbm
 
     {
       id: message.id,
@@ -109,9 +116,9 @@ class Message < ActiveRecord::Base
       timestamp: timestamp,
       latitude: message.latitude,
       longitude: message.longitude,
-      battery: "#{battery_level} (#{message.battery_voltage}V)",
+      battery: battery,
       speed: message.speed,
-      rssi: "#{dbm} (#{dbm_word})",
+      rssi: rssi,
       mobile_number: message.mobile_number
     }
   end

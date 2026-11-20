@@ -52,6 +52,11 @@ RSpec.describe Challenge, type: :request do
     describe 'get map update' do
       subject { get map_update_path(challenge) }
       it_behaves_like 'a page requiring login'
+
+      it 'responds 401 to background (XHR) requests instead of redirecting' do
+        xhr :get, map_update_path(challenge)
+        expect(response).to have_http_status(:unauthorized)
+      end
     end
 
     describe 'get map' do
@@ -505,6 +510,16 @@ RSpec.describe Challenge, type: :request do
       end
 
       describe 'goals' do
+        it 'leaves out goals whose checkpoint has been deleted' do
+          kept = create(:goal, challenge: challenge)
+          orphaned = create(:goal, challenge: challenge)
+          orphaned.checkpoint.delete
+          get_map_update
+
+          expect(response).to have_http_status(:ok)
+          expect(json['goals'].map { |g| g['number'] }).to eq([kept.checkpoint.number])
+        end
+
         it 'includes checkpoint details and scoring for each goal' do
           goal = create(:goal, :compulsory, challenge: challenge, points_value: 50)
           get_map_update

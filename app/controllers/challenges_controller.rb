@@ -133,11 +133,15 @@ class ChallengesController < ApplicationController
   end
 
   def user_logged_in?
-    unless logged_in?
-      store_location
-      flash[:danger] = 'Please log in to manage challenges.'
-      redirect_to login_url
-    end
+    return if logged_in?
+
+    # Background requests (the map's refresh) get a 401 rather than the login
+    # page, which they can't use.
+    return head :unauthorized if request.xhr?
+
+    store_location
+    flash[:danger] = 'Please log in to manage challenges.'
+    redirect_to login_url
   end
 
   def all_teams_scored?

@@ -41,7 +41,8 @@ class Challenge < ActiveRecord::Base
   end
 
   def self.find_goals_from_same_challenge_date(date)
-    goals = where(date: date).map(&:goals).flatten
+    # Skip goals whose checkpoint has been deleted.
+    goals = where(date: date).map(&:goals).flatten.select(&:checkpoint)
     goals.group_by(&:checkpoint_id).map do |_group, array|
       {
         number: array.first.checkpoint.number,
