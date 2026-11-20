@@ -113,6 +113,13 @@ RSpec.describe Team, type: :request do
           expect_redirect_with_flash(teams_path, danger: 'No teams added.')
         end
       end
+
+      # Rails turns UnknownFormat into a 406 page in production
+      it 'should reject html' do
+        create(:team, challenge: challenge)
+        expect { get public_times_path(date: challenge.date) }
+          .to raise_error(ActionController::UnknownFormat)
+      end
     end
 
     describe 'log' do

@@ -17,7 +17,11 @@ class TeamsController < ApplicationController
 
   def public_times
     @challenges = Challenge.all
-    redirect_with_no_teams_flash unless teams_on_date?
+    respond_to do |format|
+      format.pdf do # public_times.pdf.prawn
+        redirect_with_no_teams_flash unless teams_on_date?
+      end
+    end
   end
 
   # GET /teams/new

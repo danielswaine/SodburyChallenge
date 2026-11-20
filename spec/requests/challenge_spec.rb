@@ -192,10 +192,11 @@ RSpec.describe Challenge, type: :request do
         end
       end
 
-      it 'responds 406 Not Acceptable to html',
-         skip: 'Bug: only a PDF template exists, so HTML raises MissingTemplate (500)' do
-        get clipper_path(challenge)
-        expect(response).to have_http_status(:not_acceptable)
+      # Rails turns UnknownFormat into a 406 page in production
+      it 'rejects html' do
+        create(:goal, challenge: challenge)
+        expect { get clipper_path(challenge) }
+          .to raise_error(ActionController::UnknownFormat)
       end
     end
 
@@ -244,6 +245,13 @@ RSpec.describe Challenge, type: :request do
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
         end
       end
+
+      # Rails turns UnknownFormat into a 406 page in production
+      it 'rejects html' do
+        create(:goal, challenge: challenge)
+        expect { get master_list_path(challenge, date: challenge.date) }
+          .to raise_error(ActionController::UnknownFormat)
+      end
     end
 
     describe 'team_certificates' do
@@ -274,6 +282,13 @@ RSpec.describe Challenge, type: :request do
           get team_certificates_path(challenge), format: :pdf
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No teams added.')
         end
+      end
+
+      # Rails turns UnknownFormat into a 406 page in production
+      it 'rejects html' do
+        create(:team, challenge: challenge)
+        expect { get team_certificates_path(challenge, date: challenge.date) }
+          .to raise_error(ActionController::UnknownFormat)
       end
     end
 

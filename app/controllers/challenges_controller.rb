@@ -25,10 +25,14 @@ class ChallengesController < ApplicationController
   end
 
   def clipper
-    return if @challenge.goals.where(start_point: false).exists?
-
-    flash[:danger] = 'No checkpoints added.'
-    redirect_to challenge_path(@challenge)
+    respond_to do |format|
+      format.pdf do # clipper.pdf.prawn
+        unless @challenge.goals.where(start_point: false).exists?
+          flash[:danger] = 'No checkpoints added.'
+          redirect_to challenge_path(@challenge)
+        end
+      end
+    end
   end
 
   def master_list
@@ -37,18 +41,26 @@ class ChallengesController < ApplicationController
                       .flatten
                       .group_by(&:checkpoint_id)
                       .sort
-    return unless @goals.empty?
-
-    flash[:danger] = 'No checkpoints added.'
-    redirect_to challenge_path(params[:id])
+    respond_to do |format|
+      format.pdf do # master_list.pdf.prawn
+        if @goals.empty?
+          flash[:danger] = 'No checkpoints added.'
+          redirect_to challenge_path(params[:id])
+        end
+      end
+    end
   end
 
   def team_certificates
     @challenges = Challenge.where(date: params[:date])
-    return if Team.on_date(params[:date]).exists?
-
-    flash[:danger] = 'No teams added.'
-    redirect_to challenge_path(params[:id])
+    respond_to do |format|
+      format.pdf do # team_certificates.pdf.prawn
+        unless Team.on_date(params[:date]).exists?
+          flash[:danger] = 'No teams added.'
+          redirect_to challenge_path(params[:id])
+        end
+      end
+    end
   end
 
   def new
