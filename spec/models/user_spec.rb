@@ -24,31 +24,63 @@ RSpec.describe User, type: :model do
 
   context 'when given a new email address' do
     it 'removes leading and trailing whitespace' do
-      user = build_stubbed(:user, email: %( "example user"@website.com  \r\n))
+      user = build_stubbed(:user, email: %(  example.user@website.com  \r\n))
       user.valid?
-      expect(user.email).to eq('"example user"@website.com')
+      expect(user.email).to eq('example.user@website.com')
     end
 
-    it 'converts the domain part to lower-case (simple address)' do
+    it 'converts the address to lower-case (simple address)' do
       user = build_stubbed(:user, email: 'Alpha.Beta@Gamma.COM')
       user.valid?
-      expect(user.email).to eq('Alpha.Beta@gamma.com')
-    end
-
-    it 'converts the domain part to lower-case (complex address)' do
-      original = 'Alpha.Beta."@Gamma@".Delta@Kappa.NET(Comment (with an @))'
-      normalised = 'Alpha.Beta."@Gamma@".Delta@kappa.net(Comment (with an @))'
-
-      user = build_stubbed(:user, email: original)
-      user.valid?
-      expect(user.email).to eq(normalised)
+      expect(user.email).to eq('alpha.beta@gamma.com')
     end
 
     it { is_expected.to validate_presence_of(:email) }
 
     it do
-      is_expected.to validate_email_format_of(:email)
-        .with_message("doesn't appear to be valid")
+      is_expected.to allow_values(
+        'bob@example.com',
+        'bob.smith@example.co.uk',
+        'bob+challenge@example.com',
+        "o'brien@example.com",
+        'bob_smith-99@mail.example-site.org',
+        'b@x1.io'
+      ).for(:email)
+    end
+
+    it do
+      is_expected.not_to allow_values(
+        'bob',                         # no @
+        'bob@',                        # no domain
+        '@example.com',                # no name
+        'bob@example',                 # domain without a dot
+        'bob@@example.com',            # two @s
+        'bob@ex@ample.com',
+        'bob smith@example.com',       # space
+        '.bob@example.com',            # dot at the start
+        'bob.@example.com',            # dot at the end of the name
+        'bob..smith@example.com',      # two dots in a row
+        'bob@example..com',
+        'bob@-example.com',            # hyphen at the start of a label
+        'bob@example-.com',            # hyphen at the end of a label
+        'bob@example.com(work)',       # comment
+        '"bob smith"@example.com',     # quoted name
+        'bob@[192.168.0.1]',           # IP address
+        'bób@example.com'              # non-ASCII
+      ).for(:email).with_message("doesn't appear to be valid")
+    end
+
+    it do
+      is_expected.to validate_length_of(:email)
+        .is_at_most(254).with_long_message('is too long')
+    end
+
+    it 'accepts an address of exactly 254 characters' do
+      domain = "#{'b' * 63}.#{'b' * 63}.#{'c' * 61}"
+      user = build_stubbed(:user, email: "#{'a' * 64}@#{domain}")
+      expect(user.email.length).to eq(254)
+      user.valid?
+      expect(user.errors[:email]).to be_empty
     end
 
     it { is_expected.to gracefully_handle_blank(:email) }

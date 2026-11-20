@@ -16,12 +16,12 @@ module ModelMatchers
   #     attr_accessor :email_address
   #
   #     validates_presence_of :email_address
-  #     validates_email_format_of :email_address, if: 'email_address.present?'
+  #     validates_format_of :email_address, with: /@/, if: 'email_address.present?'
   #   end
   #
   #   RSpec.describe User do
   #     it { is_expected.to validate_presence_of(:email_address) }
-  #     it { is_expected.to validate_email_format_of(:email_address) }
+  #     it { is_expected.not_to allow_value('bob').for(:email_address) }
   #
   #     # This example would fail without the `:if` option in the model.
   #     it { is_expected.to gracefully_handle_blank(:email_address) }

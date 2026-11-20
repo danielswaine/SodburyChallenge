@@ -3,6 +3,18 @@
 #
 # TODO: Rename :email table column to :email_address.
 class User < ActiveRecord::Base
+  # A plain name@domain address (emails are lower-cased before validation).
+  # The name is dot-separated runs of the usual characters; the domain is two
+  # or more dot-separated labels that don't start or end with a hyphen. No
+  # comments, quoted names or IP addresses.
+  EMAIL_FORMAT = %r{
+    \A
+    [a-z0-9!\#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!\#$%&'*+/=?^_`{|}~-]+)*
+    @
+    (?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?
+    \z
+  }x
+
   # Add authentication functionality.
   has_secure_password
 
@@ -12,13 +24,9 @@ class User < ActiveRecord::Base
     name.squish! if name.present?
 
     # Remove leading and trailing whitespace from the email address, and
-    # convert the domain part to lower-case.
-    #
-    # The regex matches everything from just after the last non-comment `@`
-    # until the last domain-name character.
-    if email.present?
-      self.email = email.strip.sub(/(?<=@)[^@]*?(?=(?:\(.*\))?\z)/, &:downcase)
-    end
+    # convert it all to lower-case so that addresses differing only in case
+    # are the same address (the unique index on email relies on this).
+    self.email = email.strip.downcase if email.present?
   end
 
   # Validate name.
@@ -42,9 +50,10 @@ class User < ActiveRecord::Base
       message: 'is already registered'
     }
   )
-  validates_email_format_of(
+  validates(
     :email,
-    message: "doesn't appear to be valid",
+    length: { maximum: 254, too_long: 'is too long' },
+    format: { with: EMAIL_FORMAT, message: "doesn't appear to be valid" },
     if: 'email.present?'
   )
 

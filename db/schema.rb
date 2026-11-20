@@ -11,7 +11,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 20230324142846) do
+ActiveRecord::Schema.define(version: 20261120120000) do
 
   create_table "challenges", force: :cascade do |t|
     t.date     "date"

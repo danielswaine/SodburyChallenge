@@ -30,11 +30,15 @@ RSpec.describe SessionsController, type: :request do
         expect(response).to redirect_to(root_path)
       end
 
-      it 'logs in a user whose email address has capitals before the @',
-         skip: 'Bug: login downcases the whole address, but users keep capitals before the @' do
+      it 'logs in a user whose email address has capitals before the @' do
         mixed_case = create(:user, email: 'Mixed.Case@example.com')
         log_in_with('Mixed.Case@example.com', mixed_case.password)
         expect(session[:user_id]).to eq(mixed_case.id)
+      end
+
+      it 'ignores spaces around the email address' do
+        log_in_with("  #{user.email} ", user.password)
+        expect(session[:user_id]).to eq(user.id)
       end
     end
 
@@ -66,8 +70,7 @@ RSpec.describe SessionsController, type: :request do
     end
 
     context 'without any login details' do
-      it 're-renders the login page with an error',
-         skip: 'Bug: params[:session] is nil, so .downcase raises NoMethodError (500)' do
+      it 're-renders the login page with an error' do
         post login_path
         expect(response).to render_template(:new)
         expect(response.body).to include('Incorrect email address or password.')
