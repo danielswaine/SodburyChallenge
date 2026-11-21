@@ -65,17 +65,39 @@ ActiveRecord::Base.transaction do
 
       start_slots.sample(20).sort.each do |start_time|
         number = (last_team_number += 1)
+
+        # Logged times: setting off up to 10 minutes late and phoning in around
+        # half way. Most teams finish on time or up to 30 minutes early; about
+        # 1 in 10 is up to 29 minutes late (losing points) and 1 in 20 is 30-60
+        # minutes late (disqualified).
+        set_off = Time.zone.parse("#{date} #{start_time}") + rand(0..10) * 60
+        phone_in = set_off + (hours * 30 + rand(-15..15)) * 60
+        minutes_late = case rand(20)
+                       when 0 then rand(30..60)
+                       when 1, 2 then rand(1..29)
+                       else rand(-30..0)
+                       end
+        finish = set_off + (hours * 60 + minutes_late) * 60
+
+        # Checkpoints visited: 3 to all 13 of the ordinary ones, and the
+        # compulsory one by 9 teams in 10 (the rest are disqualified).
+        visited = others.sample(rand(3..others.size)).map(&:number)
+        visited << compulsory.number unless rand(10).zero?
+
         team = challenge.teams.create!(
           name: "Team #{number}",
           group: Team.groups.keys.sample,
-          planned_start_time: start_time
+          planned_start_time: start_time,
+          actual_start_time: set_off.strftime('%H:%M'),
+          phone_in_time: phone_in.strftime('%H:%M'),
+          finish_time: finish.strftime('%H:%M'),
+          visited: visited.join(', ')
         )
         rand(2..5).times { team.members.create!(name: Faker::Name.name) }
 
-        # Five tracker messages while the team is out (which can run past
+        # 15 tracker messages while the team is out (which can run past
         # midnight into the next day), in time order.
-        set_off = Time.zone.parse("#{date} #{start_time}")
-        Array.new(5) { set_off + rand(hours * 3600) }.sort.each do |timestamp|
+        Array.new(15) { set_off + rand(hours * 3600) }.sort.each do |timestamp|
           battery_level = battery_tenths.keys.sample
           Message.create!(
             team_number: number,
