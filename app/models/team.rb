@@ -6,6 +6,10 @@ class Team < ActiveRecord::Base
 
   scope :on_date, ->(date) { joins(:challenge).where(challenges: { date: date }) }
 
+  scope :scouts_and_guides, -> { where(group: groups.values_at('scouts', 'guides')) }
+  scope :explorers_and_rangers, -> { where(group: groups.values_at('explorers', 'rangers')) }
+  scope :network_and_leaders, -> { where(group: groups.values_at('network', 'leaders')) }
+
   before_save do
     self.name = name.titleize
 

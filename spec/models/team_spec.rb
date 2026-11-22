@@ -178,6 +178,32 @@ RSpec.describe Team, type: :model do
     end
   end
 
+  context 'with a team in every group' do
+    let(:challenge) { create(:challenge) }
+    let!(:teams) do
+      groups.map { |group| create(:team, challenge: challenge, group: group) }
+            .index_by { |team| team.group.to_sym }
+    end
+
+    describe '.scouts_and_guides' do
+      it 'returns the scouts and guides teams' do
+        expect(Team.scouts_and_guides).to contain_exactly(teams[:scouts], teams[:guides])
+      end
+    end
+
+    describe '.explorers_and_rangers' do
+      it 'returns the explorers and rangers teams' do
+        expect(Team.explorers_and_rangers).to contain_exactly(teams[:explorers], teams[:rangers])
+      end
+    end
+
+    describe '.network_and_leaders' do
+      it 'returns the network and leaders teams' do
+        expect(Team.network_and_leaders).to contain_exactly(teams[:network], teams[:leaders])
+      end
+    end
+  end
+
   describe '#calculate_score' do
     let(:five_hour_challenge) { create(:challenge_with_goals_and_team) }
     let(:team) { five_hour_challenge.teams.first }

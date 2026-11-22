@@ -1,8 +1,8 @@
 <% if challenge.teams.size > 0 %>
-  <% scout_guide_teams = challenge.teams.where(group: [0, 5]).where(disqualified: false) %>
-  <% explorer_ranger_teams = challenge.teams.where(group: [1, 6]).where(disqualified: false) %>
-  <% non_competitive_teams = challenge.teams.where(group: 2).where(disqualified: false) %>
-  <% network_leader_teams = challenge.teams.where(group: [3, 4]).where(disqualified: false) %>
+  <% scout_guide_teams = challenge.teams.scouts_and_guides.where(disqualified: false) %>
+  <% explorer_ranger_teams = challenge.teams.explorers_and_rangers.where(disqualified: false) %>
+  <% non_competitive_teams = challenge.teams.non_competitive.where(disqualified: false) %>
+  <% network_leader_teams = challenge.teams.network_and_leaders.where(disqualified: false) %>
   <% disqualified_teams = challenge.teams.where(disqualified: true) %>
 
   <div class="panel panel-default">
