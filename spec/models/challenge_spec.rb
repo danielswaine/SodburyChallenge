@@ -27,7 +27,7 @@ RSpec.describe Challenge, type: :model do
     end
 
     # Valid bonus formats.
-    VALID_BONUS_FORMATS = [
+    valid_bonus_formats = [
       # Based on total checkpoints.
       '{ visit: 1, value: 1 }',
       '{ visit: 10, value: 50 }',
@@ -39,7 +39,7 @@ RSpec.describe Challenge, type: :model do
     ].freeze
 
     # Invalid total checkpoints visited bonus format.
-    INVALID_BONUS_FORMATS = [
+    invalid_bonus_formats = [
       # Based on total checkpoints.
       '{ visit: 0, value: 1 }',
       '{ visit: 01, value: 10 }',
@@ -57,7 +57,7 @@ RSpec.describe Challenge, type: :model do
     ].freeze
 
     # Invalid characters in bonus string.
-    INVALID_BONUS_CHARACTER_FORMATS = [
+    invalid_bonus_character_formats = [
       # Based on total checkpoints.
       '{ visit: 1-, value: 1 }',
       '{ visit: 10, value: 50! }',
@@ -68,31 +68,31 @@ RSpec.describe Challenge, type: :model do
       '{ visit: [1, 99, 999"], value: 99 }'
     ].freeze
 
-    BONUS_ATTRIBUTES = %i[bonus_one bonus_two bonus_three
+    bonus_attributes = %i[bonus_one bonus_two bonus_three
                           bonus_four bonus_five].freeze
-    TEST_BONUS_STRING = '{ visit: [1, 99, 999], value: 99 }'.freeze
+    test_bonus_string = '{ visit: [1, 99, 999], value: 99 }'.freeze
 
     context 'when given a new bonus' do
-      BONUS_ATTRIBUTES.each do |bonus|
-        it { is_expected.to allow_values(*VALID_BONUS_FORMATS).for(bonus) }
+      bonus_attributes.each do |bonus|
+        it { is_expected.to allow_values(*valid_bonus_formats).for(bonus) }
 
         it do
-          is_expected.not_to allow_values(*INVALID_BONUS_FORMATS)
+          is_expected.not_to allow_values(*invalid_bonus_formats)
             .for(bonus)
             .with_message('does not have a valid format')
         end
 
         it do
-          is_expected.not_to allow_values(*INVALID_BONUS_CHARACTER_FORMATS)
+          is_expected.not_to allow_values(*invalid_bonus_character_formats)
             .for(bonus)
             .with_message('contains invalid characters')
         end
 
         it 'prettifies the bonus string' do
           challenge = create(:challenge)
-          challenge.update_attribute(bonus, TEST_BONUS_STRING)
+          challenge.update_attribute(bonus, test_bonus_string)
           challenge.valid?
-          expect(challenge[bonus]).to eq(TEST_BONUS_STRING)
+          expect(challenge[bonus]).to eq(test_bonus_string)
         end
       end
     end

@@ -56,35 +56,35 @@ RSpec.describe Team, type: :model do
         expect(team.visited).to eq('1, 2, 5, 9')
       end
 
-      VALID_VISITED_CHECKPOINTS = [
+      valid_visited_checkpoints = [
         '1, 2, 3, 4, 5',
         '1,2,3,4,5',
         '1 ,2,3 ,4,5'
       ].freeze
 
-      NON_CSV_VISITED_CHECKPOINTS = [
+      non_csv_visited_checkpoints = [
         ',1 ,2,3 ,4,5',
         '1,2 ,3,4, 5,'
       ].freeze
 
-      INVALID_CHARS_IN_VISITED_CHECKPOINTS = [
+      invalid_chars_in_visited_checkpoints = [
         '!,1,2,3, 4,5',
         '1,2,@,3,4,5',
         '1;,2,3,4,5'
       ].freeze
 
       it do
-        is_expected.to allow_values(*VALID_VISITED_CHECKPOINTS).for(:visited)
+        is_expected.to allow_values(*valid_visited_checkpoints).for(:visited)
       end
 
       it do
-        is_expected.not_to allow_values(*NON_CSV_VISITED_CHECKPOINTS)
+        is_expected.not_to allow_values(*non_csv_visited_checkpoints)
           .for(:visited)
           .with_message('checkpoints must be a comma-separated list')
       end
 
       it do
-        is_expected.not_to allow_values(*INVALID_CHARS_IN_VISITED_CHECKPOINTS)
+        is_expected.not_to allow_values(*invalid_chars_in_visited_checkpoints)
           .for(:visited)
           .with_message('checkpoints list contains invalid characters')
       end
@@ -101,7 +101,7 @@ RSpec.describe Team, type: :model do
     end
 
     context 'when given a new time' do
-      VALID_TIMES = [
+      valid_times = [
         '00:00',
         '09:00',
         '10:00',
@@ -114,7 +114,7 @@ RSpec.describe Team, type: :model do
         '10:59'
       ].freeze
 
-      INVALID_TIMES = [
+      invalid_times = [
         '24:00',
         '29:00',
         '31:00',
@@ -134,10 +134,10 @@ RSpec.describe Team, type: :model do
 
       %i[planned_start_time actual_start_time phone_in_time finish_time]
         .each do |time|
-        it { is_expected.to allow_values(*VALID_TIMES).for(time) }
+        it { is_expected.to allow_values(*valid_times).for(time) }
 
         it do
-          is_expected.not_to allow_values(*INVALID_TIMES)
+          is_expected.not_to allow_values(*invalid_times)
             .for(time)
             .with_message('must be a valid 24-hour time')
         end
@@ -202,13 +202,12 @@ RSpec.describe Team, type: :model do
 
     context 'when visited not empty' do
       it 'should calculate score' do
-        team.update(
+        team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
           phone_in_time: '20:30',
           finish_time: '23:00'
         )
-        team.valid?
         expect(team.disqualified).to eq(false)
         expect(team.score).to eq(140)
       end
@@ -216,35 +215,33 @@ RSpec.describe Team, type: :model do
 
     context 'when team does not visit compulsory' do
       it 'should disqualify team' do
-        team.update(
+        team.update!(
           visited: goals,
           actual_start_time: '18:00',
           phone_in_time: '20:30',
           finish_time: '23:00'
         )
-        team.valid?
         expect(team.disqualified).to eq(true)
         expect(team.score).to eq(90)
       end
     end
 
-    BONUSES = %i[
+    bonus_attributes = %i[
       bonus_one bonus_two bonus_three bonus_four bonus_five
     ].freeze
 
     context 'when team gets bonus based on specific checkpoints' do
-      BONUSES.each do |bonus|
+      bonus_attributes.each do |bonus|
         it "should add #{bonus} points to their score" do
           specific_checkpoint_bonus = "{ visit: [#{goals}], value: 50}"
           five_hour_challenge.update_attribute(bonus, specific_checkpoint_bonus)
           five_hour_challenge.valid?
-          team.update(
+          team.update!(
             visited: compulsory + goals,
             actual_start_time: '18:00',
             phone_in_time: '20:30',
             finish_time: '23:00'
           )
-          team.valid?
           expect(team.disqualified).to eq(false)
           expect(team.score).to eq(190)
         end
@@ -252,18 +249,17 @@ RSpec.describe Team, type: :model do
     end
 
     context 'when team gets bonus based on total visited' do
-      BONUSES.each do |bonus|
+      bonus_attributes.each do |bonus|
         it "should add #{bonus} points to their score" do
           total_visited_bonus = '{ visit: 2, value: 50}'
           five_hour_challenge.update_attribute(bonus, total_visited_bonus)
           five_hour_challenge.valid?
-          team.update(
+          team.update!(
             visited: compulsory + goals,
             actual_start_time: '18:00',
             phone_in_time: '20:30',
             finish_time: '23:00'
           )
-          team.valid?
           expect(team.disqualified).to eq(false)
           expect(team.score).to eq(190)
         end
@@ -272,13 +268,12 @@ RSpec.describe Team, type: :model do
 
     context 'when team does not phone in' do
       it 'should disqualify team' do
-        team.update(
+        team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
           finish_time: '23:00',
           forgot_to_phone_in: true
         )
-        team.valid?
         expect(team.disqualified).to eq(true)
         expect(team.score).to eq(110)
       end
@@ -286,13 +281,12 @@ RSpec.describe Team, type: :model do
 
     context 'when team phones in late' do
       it 'should remove some of 30 point bonus (after planned phone in)' do
-        team.update(
+        team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
           phone_in_time: '20:45',
           finish_time: '23:00'
         )
-        team.valid?
         expect(team.disqualified).to eq(false)
         expect(team.score).to eq(125)
       end
@@ -300,13 +294,12 @@ RSpec.describe Team, type: :model do
 
     context 'when team phones in late' do
       it 'should remove some of 30 point bonus (before planned phone in)' do
-        team.update(
+        team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
           phone_in_time: '20:15',
           finish_time: '23:00'
         )
-        team.valid?
         expect(team.disqualified).to eq(false)
         expect(team.score).to eq(125)
       end
@@ -314,13 +307,12 @@ RSpec.describe Team, type: :model do
 
     context 'when team phones in on time' do
       it 'should give full 30 point bonus' do
-        team.update(
+        team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
           phone_in_time: '20:30',
           finish_time: '23:00'
         )
-        team.valid?
         expect(team.disqualified).to eq(false)
         expect(team.score).to eq(140)
       end
@@ -328,13 +320,12 @@ RSpec.describe Team, type: :model do
 
     context 'when team returns late' do
       it 'should disqualify team' do
-        team.update(
+        team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
           phone_in_time: '20:30',
           finish_time: '23:45'
         )
-        team.valid?
         expect(team.disqualified).to eq(true)
         expect(team.score).to eq(110)
       end
@@ -342,13 +333,12 @@ RSpec.describe Team, type: :model do
 
     context 'when team returns within 30 minute limit' do
       it 'should remove some of 30 point bonus' do
-        team.update(
+        team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
           phone_in_time: '20:30',
           finish_time: '23:15'
         )
-        team.valid?
         expect(team.disqualified).to eq(false)
         expect(team.score).to eq(125)
       end
@@ -356,13 +346,12 @@ RSpec.describe Team, type: :model do
 
     context 'when team returns on time' do
       it 'should give full 30 point bonus' do
-        team.update(
+        team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
           phone_in_time: '20:30',
           finish_time: '23:00'
         )
-        team.valid?
         expect(team.disqualified).to eq(false)
         expect(team.score).to eq(140)
       end
@@ -370,13 +359,12 @@ RSpec.describe Team, type: :model do
 
     context 'when team returns early' do
       it 'should give full 30 point bonus' do
-        team.update(
+        team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
           phone_in_time: '20:30',
           finish_time: '22:30'
         )
-        team.valid?
         expect(team.disqualified).to eq(false)
         expect(team.score).to eq(140)
       end
@@ -384,13 +372,12 @@ RSpec.describe Team, type: :model do
 
     context 'when team drops out' do
       it 'should disqualify team' do
-        team.update(
+        team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
           phone_in_time: '20:30',
           dropped_out: true
         )
-        team.valid?
         expect(team.disqualified).to eq(true)
         expect(team.score).to eq(110)
       end
@@ -398,49 +385,45 @@ RSpec.describe Team, type: :model do
 
     context 'when times are >= 12 hours apart (lateness_in_minutes)' do
       it 'treats a return just after midnight as late, not early' do
-        team.update(
+        team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:50', # expected finish 23:50
           phone_in_time: '21:20',
           finish_time: '00:10'
         )
-        team.valid?
         expect(team.disqualified).to eq(false)
         expect(team.score).to eq(120)
       end
 
       it 'treats a return just before midnight as early, not late' do
-        team.update(
+        team.update!(
           visited: compulsory + goals,
           actual_start_time: '19:10', # expected finish 00:10
           phone_in_time: '21:40',
           finish_time: '23:50'
         )
-        team.valid?
         expect(team.disqualified).to eq(false)
         expect(team.score).to eq(140)
       end
 
       it 'disqualifies a return over 30 minutes late across midnight' do
-        team.update(
+        team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:50', # expected finish 23:50
           phone_in_time: '21:20',
           finish_time: '00:30'
         )
-        team.valid?
         expect(team.disqualified).to eq(true)
         expect(team.score).to eq(110)
       end
 
       it 'handles a phone in either side of midnight' do
-        team.update(
+        team.update!(
           visited: compulsory + goals,
           actual_start_time: '21:40', # expected phone in 00:10
           phone_in_time: '23:55',
           finish_time: '02:40'
         )
-        team.valid?
         expect(team.disqualified).to eq(false)
         expect(team.score).to eq(125)
       end

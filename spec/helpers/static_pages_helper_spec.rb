@@ -1,7 +1,9 @@
 require 'rails_helper'
-include TeamsHelper
 
 RSpec.describe StaticPagesHelper, type: :helper do
+  # results_table uses TeamsHelper's lateness methods, as views do.
+  include TeamsHelper
+
   describe 'group_list' do
     let(:challenge) { create(:challenge) }
 

@@ -1,8 +1,4 @@
-# Capybara simulates user interaction with web pages.
-# See <https://github.com/jnicklas/capybara>.
-
+# Capybara's matchers (have_css, have_selector) and Capybara.string are used to
+# check rendered pages in request specs. There are no browser (feature) specs.
 require 'capybara/rails'
 require 'capybara/rspec'
-require 'capybara/poltergeist'
-
-Capybara.javascript_driver = :poltergeist

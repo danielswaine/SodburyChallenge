@@ -57,8 +57,8 @@ RSpec.describe Goal, type: :model do
     context 'when validating if checkpoint used before' do
       it 'should validate that the goal has not been added previously' do
         challenge = create(:challenge)
-        create(:goal, challenge: challenge)
-        new_goal = build_stubbed(:goal, checkpoint_id: 1, challenge: challenge)
+        existing = create(:goal, challenge: challenge)
+        new_goal = build_stubbed(:goal, checkpoint_id: existing.checkpoint_id, challenge: challenge)
         new_goal.valid?
         expect(new_goal.errors[:checkpoint_id]).to eq(
           ['already exists on this challenge.']
@@ -67,10 +67,10 @@ RSpec.describe Goal, type: :model do
 
       it 'should allow goal even if used in another challenge' do
         old_challenge = create(:challenge)
-        create(:goal, challenge: old_challenge)
+        existing = create(:goal, challenge: old_challenge)
         new_challenge = create(:challenge)
         new_goal = build_stubbed(
-          :goal, checkpoint_id: 1, challenge: new_challenge
+          :goal, checkpoint_id: existing.checkpoint_id, challenge: new_challenge
         )
         new_goal.valid?
         expect(new_goal.errors[:checkpoint_id]).to eq([])

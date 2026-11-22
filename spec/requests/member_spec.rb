@@ -6,33 +6,31 @@ RSpec.describe Member, type: :request do
   let(:member) { create(:member, team: team) }
 
   describe 'non-logged in user' do
-    after(:each) do
-      expect_redirect_with_flash(login_path, danger: 'Please log in to manage members.')
-    end
+    let(:login_message) { 'Please log in to manage members.' }
 
     describe 'get new' do
-      before { get new_member_path }
-      it { expect(response).to redirect_to login_path }
+      subject { get new_member_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get edit' do
-      before { get edit_member_path(member) }
-      it { expect(response).to redirect_to login_path }
+      subject { get edit_member_path(member) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to create action' do
-      before { post members_path }
-      it { expect(response).to redirect_to login_path }
+      subject { post members_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to update action' do
-      before { patch member_path(member) }
-      it { expect(response).to redirect_to login_path }
+      subject { patch member_path(member) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to destroy action' do
-      before { delete member_path(member) }
-      it { expect(response).to redirect_to login_path }
+      subject { delete member_path(member) }
+      it_behaves_like 'a page requiring login'
     end
   end
 

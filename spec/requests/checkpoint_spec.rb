@@ -5,38 +5,36 @@ RSpec.describe Checkpoint, type: :request do
   let(:checkpoint) { create(:checkpoint) }
 
   describe 'non-logged in user' do
-    after(:each) do
-      expect_redirect_with_flash(login_path, danger: 'Please log in to manage checkpoints.')
-    end
+    let(:login_message) { 'Please log in to manage checkpoints.' }
 
     describe 'get index' do
-      before { get checkpoints_path }
-      it { expect(response).to redirect_to login_path }
+      subject { get checkpoints_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get new' do
-      before { get new_checkpoint_path }
-      it { expect(response).to redirect_to login_path }
+      subject { get new_checkpoint_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get edit' do
-      before { get edit_checkpoint_path(checkpoint) }
-      it { expect(response).to redirect_to login_path }
+      subject { get edit_checkpoint_path(checkpoint) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to create action' do
-      before { post checkpoints_path }
-      it { expect(response).to redirect_to login_path }
+      subject { post checkpoints_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to update action' do
-      before { patch checkpoint_path(checkpoint) }
-      it { expect(response).to redirect_to login_path }
+      subject { patch checkpoint_path(checkpoint) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to destroy action' do
-      before { delete checkpoint_path(checkpoint) }
-      it { expect(response).to redirect_to login_path }
+      subject { delete checkpoint_path(checkpoint) }
+      it_behaves_like 'a page requiring login'
     end
   end
 
@@ -83,7 +81,7 @@ RSpec.describe Checkpoint, type: :request do
           it 'should download pdf' do
             create(:checkpoint)
             get checkpoints_path, format: :pdf
-            expect(response.content_type).to eq('application/pdf')
+            expect(response).to be_pdf
           end
         end
       end
@@ -122,7 +120,7 @@ RSpec.describe Checkpoint, type: :request do
 
     describe 'create' do
       context 'with invalid information' do
-        it 'should not create a goal' do
+        it 'should not create a checkpoint' do
           post checkpoints_path, { checkpoint: { description: '' } }
           expect(Checkpoint.count).to eq(0)
           expect(response).to render_template(:new)

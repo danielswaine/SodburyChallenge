@@ -6,68 +6,61 @@ RSpec.describe Team, type: :request do
   let(:team) { create(:team) }
 
   describe 'non-logged in user' do
-    after(:each) do
-      expect_redirect_with_flash(login_path, danger: 'Please log in to manage teams.')
-    end
+    let(:login_message) { 'Please log in to manage teams.' }
 
     describe 'get index' do
-      before { get teams_path }
-      it { expect(response).to redirect_to login_path }
-    end
-
-    describe 'get index' do
-      before { get teams_path }
-      it { expect(response).to redirect_to login_path }
+      subject { get teams_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get public_times' do
-      before { get public_times_path }
-      it { expect(response).to redirect_to login_path }
+      subject { get public_times_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get new' do
-      before { get new_team_path }
-      it { expect(response).to redirect_to login_path }
+      subject { get new_team_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get edit' do
-      before { get edit_team_path(team) }
-      it { expect(response).to redirect_to login_path }
+      subject { get edit_team_path(team) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get log' do
-      before { get log_team_path(team) }
-      it { expect(response).to redirect_to login_path }
+      subject { get log_team_path(team) }
+      it_behaves_like 'a page requiring login'
     end
 
-    describe 'get update_times' do
-      before { patch log_team_path(team) }
-      it { expect(response).to redirect_to login_path }
+    describe 'submitting to update_times' do
+      subject { patch log_team_path(team) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get score' do
-      before { get score_team_path(team) }
-      it { expect(response).to redirect_to login_path }
+      subject { get score_team_path(team) }
+      it_behaves_like 'a page requiring login'
     end
 
-    describe 'get update_score' do
-      before { patch score_team_path(team) }
-      it { expect(response).to redirect_to login_path }
+    describe 'submitting to update_score' do
+      subject { patch score_team_path(team) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to create action' do
-      before { post teams_path }
-      it { expect(response).to redirect_to login_path }
+      subject { post teams_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to update action' do
-      before { patch team_path(team) }
-      it { expect(response).to redirect_to login_path }
+      subject { patch team_path(team) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to destroy action' do
-      before { delete team_path(team) }
-      it { expect(response).to redirect_to login_path }
+      subject { delete team_path(team) }
+      it_behaves_like 'a page requiring login'
     end
   end
 
@@ -88,7 +81,7 @@ RSpec.describe Team, type: :request do
         it 'should download pdf' do
           create(:team, challenge: challenge)
           get teams_path(date: challenge.date), format: :pdf
-          expect(response.content_type).to eq('application/pdf')
+          expect(response).to be_pdf
         end
 
         context 'when no teams on that date' do
@@ -104,7 +97,7 @@ RSpec.describe Team, type: :request do
       it 'should download pdf' do
         create(:team, challenge: challenge)
         get public_times_path(date: challenge.date), format: :pdf
-        expect(response.content_type).to eq('application/pdf')
+        expect(response).to be_pdf
       end
 
       context 'when no teams on that date' do
@@ -339,7 +332,7 @@ RSpec.describe Team, type: :request do
         it 'should download pdf' do
           create(:member, team: team)
           get edit_team_path(team), format: :pdf
-          expect(response.content_type).to eq('application/pdf')
+          expect(response).to be_pdf
         end
 
         context 'when the team has no members' do

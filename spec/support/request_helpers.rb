@@ -1,5 +1,10 @@
-# Helpers for request specs
+# Helpers for request specs.
 module RequestHelpers
+  # Logs a user in through the login form.
+  def sign_in(user)
+    post login_path, session: { email: user.email, password: user.password }
+  end
+
   # Asserts the response redirects to +path+, follows the redirect and checks
   # the flash, e.g.
   #   expect_redirect_with_flash(challenges_path, success: 'Challenge deleted.')
@@ -9,6 +14,26 @@ module RequestHelpers
     flash_messages.each do |type, message|
       expect(flash[type]).to eq(message)
     end
+  end
+end
+
+# For a logged-out request in `subject`. The including spec sets the expected
+# message with `let(:login_message) { 'Please log in to manage teams.' }`.
+RSpec.shared_examples 'a page requiring login' do
+  it 'redirects to the login page with a message' do
+    subject
+    expect_redirect_with_flash(login_path, danger: login_message)
+  end
+end
+
+# expect(response).to be_pdf – served as a PDF, and the body really is one.
+RSpec::Matchers.define :be_pdf do
+  match do |response|
+    response.content_type == 'application/pdf' && response.body.start_with?('%PDF')
+  end
+
+  failure_message do |response|
+    "expected a PDF, got #{response.content_type} starting #{response.body[0, 20].inspect}"
   end
 end
 

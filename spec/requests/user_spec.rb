@@ -5,38 +5,36 @@ RSpec.describe User, type: :request do
   let(:non_admin) { create(:user) }
 
   describe 'non-logged in user' do
-    after(:each) do
-      expect_redirect_with_flash(login_path, danger: 'Please log in to manage users.')
-    end
+    let(:login_message) { 'Please log in to manage users.' }
 
     describe 'get index' do
-      before { get users_path }
-      it { expect(response).to redirect_to login_path }
+      subject { get users_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get new' do
-      before { get new_user_path }
-      it { expect(response).to redirect_to login_path }
+      subject { get new_user_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get edit' do
-      before { get edit_user_path(non_admin) }
-      it { expect(response).to redirect_to login_path }
+      subject { get edit_user_path(non_admin) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to create action' do
-      before { post users_path }
-      it { expect(response).to redirect_to login_path }
+      subject { post users_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to update action' do
-      before { patch user_path(non_admin) }
-      it { expect(response).to redirect_to login_path }
+      subject { patch user_path(non_admin) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to destroy action' do
-      before { delete user_path(non_admin) }
-      it { expect(response).to redirect_to login_path }
+      subject { delete user_path(non_admin) }
+      it_behaves_like 'a page requiring login'
     end
   end
 

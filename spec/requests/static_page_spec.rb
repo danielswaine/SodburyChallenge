@@ -53,7 +53,7 @@ RSpec.describe StaticPagesController, type: :request do
       create(:challenge, date: 1.year.ago)
       eight = create(:challenge, :eight_hour, date: Date.today)
       five = create(:challenge, date: Date.today)
-      get root_path
+      get results_path
       expect(assigns(:challenges).to_a).to eq([five, eight])
     end
 
@@ -117,9 +117,9 @@ RSpec.describe StaticPagesController, type: :request do
       end
 
       it 'should only contain the current year\'s challenges' do
-        create(:challenge, :with_team, date: Date.today)
-        create(:challenge, :with_team, date: 1.year.ago)
-        get root_path
+        create(:challenge, :with_team, :published, date: Date.today)
+        create(:challenge, :with_team, :published, date: 1.year.ago)
+        get results_path
         expect(response.body).to have_selector('table.table-striped', count: 1)
       end
     end
@@ -154,9 +154,17 @@ RSpec.describe StaticPagesController, type: :request do
       it 'should only contain the current year\'s challenges' do
         create(:challenge, :with_team, date: Date.today)
         create(:challenge, :with_team, date: 1.year.ago)
-        get root_path
+        get results_path
         expect(response.body).to have_selector('table.table-striped', count: 1)
       end
+    end
+  end
+
+  describe 'kit' do
+    it 'should have the kit list' do
+      get kit_path
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('Rucksack suitable for carrying your kit')
     end
   end
 

@@ -35,7 +35,7 @@ RSpec.describe Checkpoint, type: :model do
 
     context 'when given a new grid reference' do
       # Valid grid references.
-      VALID_GRID_REFERENCES = [
+      valid_grid_references = [
         '9380-0190',
         '9380-0195',
         '9385-0190',
@@ -43,7 +43,7 @@ RSpec.describe Checkpoint, type: :model do
       ].freeze
 
       # Invalid grid references due to length.
-      INVALID_LENGTH_GRID_REFERENCES = [
+      invalid_length_grid_references = [
         '9382-01970',
         '93840-0192',
         '93810-01900'
@@ -51,24 +51,24 @@ RSpec.describe Checkpoint, type: :model do
 
       # Invalid grid references due to final digit of each part must
       # be a 0 or 5.
-      INVALID_FORMAT_GRID_REFERENCES = [
+      invalid_format_grid_references = [
         '9380-0193',
         '9387-0190',
         '9383-0198'
       ].freeze
 
       it {
-        is_expected.to allow_values(*VALID_GRID_REFERENCES).for(:grid_reference)
+        is_expected.to allow_values(*valid_grid_references).for(:grid_reference)
       }
 
       it {
-        is_expected.not_to allow_values(*INVALID_LENGTH_GRID_REFERENCES)
+        is_expected.not_to allow_values(*invalid_length_grid_references)
           .for(:grid_reference)
           .with_message('must look like 2345-7890')
       }
 
       it {
-        is_expected.not_to allow_values(*INVALID_FORMAT_GRID_REFERENCES)
+        is_expected.not_to allow_values(*invalid_format_grid_references)
           .for(:grid_reference)
           .with_message('parts must end in a 0 or a 5')
       }

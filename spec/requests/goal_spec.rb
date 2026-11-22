@@ -6,33 +6,31 @@ RSpec.describe Goal, type: :request do
   let(:spare_checkpoint) { create(:checkpoint) }
 
   describe 'non-logged in user' do
-    after(:each) do
-      expect_redirect_with_flash(login_path, danger: 'Please log in to manage goals.')
-    end
+    let(:login_message) { 'Please log in to manage goals.' }
 
     describe 'get new' do
-      before { get new_goal_path }
-      it { expect(response).to redirect_to login_path }
+      subject { get new_goal_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'get edit' do
-      before { get edit_goal_path(goal) }
-      it { expect(response).to redirect_to login_path }
+      subject { get edit_goal_path(goal) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to create action' do
-      before { post goals_path }
-      it { expect(response).to redirect_to login_path }
+      subject { post goals_path }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to update action' do
-      before { patch goal_path(goal) }
-      it { expect(response).to redirect_to login_path }
+      subject { patch goal_path(goal) }
+      it_behaves_like 'a page requiring login'
     end
 
     describe 'submitting to destroy action' do
-      before { delete goal_path(goal) }
-      it { expect(response).to redirect_to login_path }
+      subject { delete goal_path(goal) }
+      it_behaves_like 'a page requiring login'
     end
   end
 

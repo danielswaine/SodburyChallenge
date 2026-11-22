@@ -99,7 +99,7 @@ RSpec.describe User, type: :model do
 
   context 'when given a new password' do
     # Similar to a common password. Should probably be invalid.
-    COMMON_PASSWORDS = [
+    common_passwords = [
       'Qw3rty1?',
       '_d4rkne55',
       'password 12345',
@@ -108,7 +108,7 @@ RSpec.describe User, type: :model do
 
     # Rated yellow-green according to the Password Assistant that's built in to
     # Mac OS X. Should probably be valid.
-    COMPLEX_PASSWORDS = [
+    complex_passwords = [
       'Ku3}Boca',
       'HAe6rxKQ',
       '713644618219179',
@@ -118,7 +118,7 @@ RSpec.describe User, type: :model do
     ].freeze
 
     # Rated orange-yellow according to OS X. Should probably be invalid.
-    SIMPLE_PASSWORDS = [
+    simple_passwords = [
       'To.5put',
       '7ps45b5',
       '007662063102',
@@ -128,14 +128,14 @@ RSpec.describe User, type: :model do
     ].freeze
 
     it do
-      is_expected.not_to allow_values(*COMMON_PASSWORDS).for(:password)
+      is_expected.not_to allow_values(*common_passwords).for(:password)
         .with_message('is not strong enough')
     end
 
-    it { is_expected.to allow_values(*COMPLEX_PASSWORDS).for(:password) }
+    it { is_expected.to allow_values(*complex_passwords).for(:password) }
 
     it do
-      is_expected.not_to allow_values(*SIMPLE_PASSWORDS).for(:password)
+      is_expected.not_to allow_values(*simple_passwords).for(:password)
         .with_message('is not strong enough')
     end
 

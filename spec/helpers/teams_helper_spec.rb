@@ -164,21 +164,20 @@ RSpec.describe TeamsHelper, type: :helper do
 
     context 'team disqualified' do
       it 'should return disqualified' do
-        team.update(
+        team.update!(
           disqualified: true,
           visited: goals,
           actual_start_time: '18:00',
           phone_in_time: '20:30',
           finish_time: '23:00'
         )
-        team.valid?
         expect(reason_for_disqualification(team)).to eq('Disqualified')
       end
     end
 
     context 'team did not phone in' do
       it 'should return did not phone in' do
-        team.update(
+        team.update!(
           disqualified: true,
           visited: goals,
           actual_start_time: '18:00',
@@ -186,45 +185,41 @@ RSpec.describe TeamsHelper, type: :helper do
           finish_time: '23:00',
           forgot_to_phone_in: true
         )
-        team.valid?
         expect(reason_for_disqualification(team)).to eq('Didn\'t phone in')
       end
     end
 
     context 'team finished late' do
       it 'should return finished late' do
-        team.update(
+        team.update!(
           disqualified: true,
           visited: goals,
           actual_start_time: '18:00',
           phone_in_time: '20:30',
           finish_time: '23:31'
         )
-        team.valid?
         expect(reason_for_disqualification(team)).to eq('Finished late')
       end
     end
 
     context 'team omitted compulsory' do
       it 'should return omitted compulsory' do
-        team.update(
+        team.update!(
           disqualified: true,
           actual_start_time: '18:00',
           phone_in_time: '20:30',
           finish_time: '23:00'
         )
-        team.valid?
         expect(reason_for_disqualification(team)).to eq('Omitted compulsory')
       end
     end
 
     context 'team dropped out' do
       it 'should return dropped out' do
-        team.update(
+        team.update!(
           disqualified: true,
           dropped_out: true
         )
-        team.valid?
         expect(reason_for_disqualification(team)).to eq('Dropped out')
       end
     end
@@ -344,12 +339,12 @@ RSpec.describe TeamsHelper, type: :helper do
 
     context 'with no compulsory checkpoints' do
       it 'should return true if visited' do
-        team.update(visited: goal.checkpoint.number, finish_time: '23:00')
+        team.update!(visited: goal.checkpoint.number, finish_time: '23:00')
         expect(visited_compulsory_checkpoints?(team)).to eq(true)
       end
 
       it 'should return true if not visited' do
-        team.update(finish_time: '23:00')
+        team.update!(finish_time: '23:00')
         expect(visited_compulsory_checkpoints?(team)).to eq(true)
       end
     end
@@ -357,13 +352,13 @@ RSpec.describe TeamsHelper, type: :helper do
     context 'with 1 compulsory checkpoints' do
       it 'should return true if visited' do
         goal = create(:goal, :compulsory, challenge: challenge)
-        team.update(visited: goal.checkpoint.number, finish_time: '23:00')
+        team.update!(visited: goal.checkpoint.number, finish_time: '23:00')
         expect(visited_compulsory_checkpoints?(team)).to eq(true)
       end
 
       it 'should return false if not visited' do
         create(:goal, :compulsory, challenge: challenge)
-        team.update(finish_time: '23:00')
+        team.update!(finish_time: '23:00')
         expect(visited_compulsory_checkpoints?(team)).to eq(false)
       end
     end
@@ -374,7 +369,7 @@ RSpec.describe TeamsHelper, type: :helper do
         g2 = create(:goal, :compulsory, challenge: challenge)
         goals = g1.checkpoint.number.to_s + ', ' + g2.checkpoint.number.to_s
 
-        team.update(visited: goals, finish_time: '23:00')
+        team.update!(visited: goals, finish_time: '23:00')
         expect(visited_compulsory_checkpoints?(team)).to eq(true)
       end
 
@@ -382,7 +377,7 @@ RSpec.describe TeamsHelper, type: :helper do
         goal1 = create(:goal, :compulsory, challenge: challenge)
         create(:goal, :compulsory, challenge: challenge)
 
-        team.update(visited: goal1.checkpoint.number, finish_time: '23:00')
+        team.update!(visited: goal1.checkpoint.number, finish_time: '23:00')
         expect(visited_compulsory_checkpoints?(team)).to eq(false)
       end
 
@@ -390,7 +385,7 @@ RSpec.describe TeamsHelper, type: :helper do
         create(:goal, :compulsory, challenge: challenge)
         create(:goal, :compulsory, challenge: challenge)
 
-        team.update(finish_time: '23:00')
+        team.update!(finish_time: '23:00')
         expect(visited_compulsory_checkpoints?(team)).to eq(false)
       end
     end

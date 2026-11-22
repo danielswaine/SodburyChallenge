@@ -4,12 +4,7 @@ RSpec.describe Challenge, type: :request do
   let(:user) { create(:user) }
   let(:challenge) { create(:challenge) }
 
-  shared_examples 'a page requiring login' do
-    it 'redirects to the login page with a message' do
-      subject
-      expect_redirect_with_flash(login_path, danger: 'Please log in to manage challenges.')
-    end
-  end
+  let(:login_message) { 'Please log in to manage challenges.' }
 
   describe 'non-logged in user' do
     describe 'get index' do
@@ -118,13 +113,13 @@ RSpec.describe Challenge, type: :request do
 
     describe 'index' do
       it 'orders by date then time allowed' do
-        ch  = create(:challenge, date: Date.yesterday)
-        ch2 = create(:challenge, :eight_hour, date: Date.yesterday)
-        ch3 = create(:challenge, date: Date.today)
-        ch4 = create(:challenge, :eight_hour, date: Date.today)
+        five_yesterday  = create(:challenge, date: Date.yesterday)
+        eight_yesterday = create(:challenge, :eight_hour, date: Date.yesterday)
+        five_today      = create(:challenge, date: Date.today)
+        eight_today     = create(:challenge, :eight_hour, date: Date.today)
 
         get challenges_path
-        expect(assigns(:challenges).to_a).to eq [ch3, ch4, ch, ch2]
+        expect(assigns(:challenges).to_a).to eq [five_today, eight_today, five_yesterday, eight_yesterday]
       end
     end
 
@@ -157,7 +152,7 @@ RSpec.describe Challenge, type: :request do
           it 'downloads pdf' do
             create(:goal, challenge: challenge)
             get challenge_path(challenge), format: :pdf
-            expect(response.content_type).to eq('application/pdf')
+            expect(response).to be_pdf
           end
         end
       end
@@ -179,7 +174,7 @@ RSpec.describe Challenge, type: :request do
       it 'downloads pdf' do
         create(:goal, challenge: challenge)
         get clipper_path(challenge), format: :pdf
-        expect(response.content_type).to eq('application/pdf')
+        expect(response).to be_pdf
       end
 
       context 'with no goals or start points' do
@@ -239,7 +234,7 @@ RSpec.describe Challenge, type: :request do
         it 'downloads pdf' do
           create(:goal, challenge: challenge)
           get master_list_path(challenge, date: challenge.date), format: :pdf
-          expect(response.content_type).to eq('application/pdf')
+          expect(response).to be_pdf
         end
       end
 
@@ -261,17 +256,17 @@ RSpec.describe Challenge, type: :request do
 
     describe 'team_certificates' do
       it 'assigns @challenges' do
-        ch1 = create(:challenge, date: Date.today)
-        ch2 = create(:challenge, date: Date.today)
+        five_today = create(:challenge, date: Date.today)
+        eight_today = create(:challenge, :eight_hour, date: Date.today)
         create(:challenge, date: Date.yesterday)
         get team_certificates_path(challenge, date: Date.today), format: :pdf
-        expect(assigns(:challenges).to_a).to eq([ch1, ch2])
+        expect(assigns(:challenges).to_a).to eq([five_today, eight_today])
       end
 
       it 'downloads pdf' do
         create(:team, challenge: challenge)
         get team_certificates_path(challenge, date: challenge.date), format: :pdf
-        expect(response.content_type).to eq('application/pdf')
+        expect(response).to be_pdf
       end
 
       context 'when no teams to display' do
