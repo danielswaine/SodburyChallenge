@@ -63,14 +63,14 @@ class Message < ActiveRecord::Base
   def self.rssi_to_dbm(rssi)
     case rssi
     when 0
-      '<= -113dBm'
+      '<= -113 dBm'
     when 1
-      '-111dBm'
+      '-111 dBm'
     when 2..30
       scaled = scale_rssi(rssi, 2, 30, -109, -53)
       "#{scaled} dBm"
     when 31
-      '>= -51dBm'
+      '>= -51 dBm'
     when 99
       'Not detectable'
     else
@@ -105,7 +105,7 @@ class Message < ActiveRecord::Base
     timestamp = message.gps_fix_timestamp
     dbm = rssi_to_dbm(message.rssi)
 
-    # Pull the number out (e.g. "-83 dBm" or "<= -113dBm") and add a word for it.
+    # Pull the number out (e.g. "-83 dBm" or "<= -113 dBm") and add a word for it.
     # "Not detectable" and "Unknown" have no number, so are shown as they are.
     dbm_value = dbm[/-?\d+/]
     rssi = dbm_value ? "#{dbm} (#{dbm_to_word(dbm_value.to_i)})" : dbm

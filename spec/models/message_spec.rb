@@ -88,12 +88,12 @@ RSpec.describe Message, type: :model do
   end
 
   describe '.rssi_to_dbm' do
-    it 'handles 0 as <= -113dBm' do
-      expect(Message.rssi_to_dbm(0)).to eq('<= -113dBm')
+    it 'handles 0 as <= -113 dBm' do
+      expect(Message.rssi_to_dbm(0)).to eq('<= -113 dBm')
     end
 
-    it 'handles 1 as -111dBm' do
-      expect(Message.rssi_to_dbm(1)).to eq('-111dBm')
+    it 'handles 1 as -111 dBm' do
+      expect(Message.rssi_to_dbm(1)).to eq('-111 dBm')
     end
 
     it 'scales values between 2 and 30' do
@@ -103,8 +103,8 @@ RSpec.describe Message, type: :model do
       expect(Message.rssi_to_dbm(30)).to eq('-53 dBm')
     end
 
-    it 'handles 31 as >= -51dBm' do
-      expect(Message.rssi_to_dbm(31)).to eq('>= -51dBm')
+    it 'handles 31 as >= -51 dBm' do
+      expect(Message.rssi_to_dbm(31)).to eq('>= -51 dBm')
     end
 
     it 'handles 99 as Not detectable' do
@@ -174,9 +174,9 @@ RSpec.describe Message, type: :model do
 
     it 'classifies the edge values correctly' do
       message.rssi = 0
-      expect(Message.format_message(message)[:rssi]).to eq('<= -113dBm (Poor)')
+      expect(Message.format_message(message)[:rssi]).to eq('<= -113 dBm (Poor)')
       message.rssi = 31
-      expect(Message.format_message(message)[:rssi]).to eq('>= -51dBm (Excellent)')
+      expect(Message.format_message(message)[:rssi]).to eq('>= -51 dBm (Excellent)')
     end
   end
 
