@@ -16,6 +16,49 @@ longitudes = -2.516653..-2.34929
 # Every 5-minute start slot from 17:00 to 23:55.
 start_slots = (17..23).flat_map { |h| (0..55).step(5).map { |m| format('%02d:%02d', h, m) } }
 
+# Made-up team names for each group, e.g. "3rd Lake Imogeneborough Scouts" or
+team_name = lambda do |group|
+  group_number = rand(1..15).ordinalize
+  place = Faker::Address.city
+  case group
+  when 'explorers' then "#{Faker::Team.creature.singularize.titleize} Explorers"
+  when 'guides' then "#{group_number} #{place} Guides"
+  when 'rangers' then "#{group_number} #{place} Rangers"
+  when 'network' then "#{place} Scout Network"
+  when 'leaders' then "#{place} Leaders"
+  else "#{group_number} #{place} Scouts" # scouts and non-competitive
+  end
+end
+
+# Mostly scouts, some explorers, a few guides and rangers, and the odd
+# network, leaders or non-competitive team.
+group_weights = { 'scouts' => 12, 'explorers' => 10, 'guides' => 2, 'rangers' => 2,
+                  'network' => 1, 'leaders' => 1, 'non_competitive' => 1 }
+weighted_groups = group_weights.flat_map { |group, weight| [group] * weight }
+
+# 20 teams for a challenge, all with different names. About 1 group in 6
+# enters two teams, e.g. "1st Lake Imogeneborough Scouts A" and "... B".
+# Explorers only enter the 8-hour challenge.
+challenge_teams = lambda do |hours|
+  groups = hours == 8 ? weighted_groups : weighted_groups - ['explorers']
+  teams = []
+  used_names = []
+  while teams.size < 20
+    group = groups.sample
+    # Try a few names; if they're all taken, pick a different group instead.
+    name = Array.new(20) { team_name.call(group) }.find { |n| !used_names.include?(n) }
+    next unless name
+
+    used_names << name
+    if teams.size <= 18 && rand(6).zero?
+      teams << [group, "#{name} A"] << [group, "#{name} B"]
+    else
+      teams << [group, name]
+    end
+  end
+  teams.shuffle
+end
+
 ActiveRecord::Base.transaction do
   # Children first, as there are no foreign keys to cascade.
   [Member, Message, Goal, Team, Challenge, Checkpoint, User].each(&:delete_all)
@@ -63,7 +106,7 @@ ActiveRecord::Base.transaction do
         )
       end
 
-      start_slots.sample(20).sort.each do |start_time|
+      start_slots.sample(20).sort.zip(challenge_teams.call(hours)).each do |start_time, (group, name)|
         number = (last_team_number += 1)
 
         # Logged times: setting off up to 10 minutes late and phoning in around
@@ -85,8 +128,8 @@ ActiveRecord::Base.transaction do
         visited << compulsory.number unless rand(10).zero?
 
         team = challenge.teams.create!(
-          name: "Team #{number}",
-          group: Team.groups.keys.sample,
+          name: name,
+          group: group,
           planned_start_time: start_time,
           actual_start_time: set_off.strftime('%H:%M'),
           phone_in_time: phone_in.strftime('%H:%M'),
