@@ -51,7 +51,7 @@ RSpec.describe KoreWebhookAuthentication do
     [status, response_body.join]
   end
 
-  describe 'setting up' do
+  describe '.new' do
     it 'refuses to start without a secret' do
       expect { described_class.new(app, nil, '/receive/sms') }
         .to raise_error(ArgumentError, /KORE_WEBHOOK_SECRET/)

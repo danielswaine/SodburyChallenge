@@ -12,15 +12,15 @@ RSpec.describe StaticPagesController, type: :request do
       expect(assigns(:challenges).to_a).to eq([five, eight])
     end
 
-    context 'non-logged in user' do
-      it 'should have public team information' do
+    context 'when logged out' do
+      it 'has public team information' do
         get root_path
         expect(response.body).to include('Official Start Times')
         expect(response.body).not_to include('Phone In Time')
         expect(response.body).not_to include('Status')
       end
 
-      it 'should only contain the current year\'s challenges' do
+      it 'only contains the current year\'s challenges' do
         create(:challenge, :with_team, date: Date.today)
         create(:challenge, :with_team, date: 1.year.ago)
         get root_path
@@ -28,10 +28,10 @@ RSpec.describe StaticPagesController, type: :request do
       end
     end
 
-    context 'logged-in user' do
+    context 'when logged in' do
       before { sign_in user }
 
-      it 'should have private content' do
+      it 'has private content' do
         create(:challenge, :with_team, date: Date.today)
         get root_path
         expect(response.body).to include('Team Status')
@@ -39,7 +39,7 @@ RSpec.describe StaticPagesController, type: :request do
         expect(response.body).to include('Status')
       end
 
-      it 'should only contain the current year\'s challenges' do
+      it 'only contains the current year\'s challenges' do
         create(:challenge, :with_team, date: Date.today)
         create(:challenge, :with_team, date: 1.year.ago)
         get root_path
@@ -57,19 +57,19 @@ RSpec.describe StaticPagesController, type: :request do
       expect(assigns(:challenges).to_a).to eq([five, eight])
     end
 
-    context 'non-logged in user' do
-      it 'should contain the current year\'s results' do
+    context 'when logged out' do
+      it 'contains the current year\'s results' do
         get results_path
         expect(response.body).to include("Official Results #{Time.now.year}")
       end
 
-      it 'should contain challenge results table if published' do
+      it 'contains challenge results table if published' do
         create(:challenge, :with_team, :published, date: Date.today)
         get results_path
         expect(response.body).to have_selector('table.table-striped')
       end
 
-      it 'should not contain challenge results table if not published' do
+      it 'does not contain challenge results table if not published' do
         create(:challenge, :with_team, date: Date.today)
         get results_path
         expect(response.body).not_to have_selector('table.table-striped')
@@ -116,7 +116,7 @@ RSpec.describe StaticPagesController, type: :request do
         end
       end
 
-      it 'should only contain the current year\'s challenges' do
+      it 'only contains the current year\'s challenges' do
         create(:challenge, :with_team, :published, date: Date.today)
         create(:challenge, :with_team, :published, date: 1.year.ago)
         get results_path
@@ -124,10 +124,10 @@ RSpec.describe StaticPagesController, type: :request do
       end
     end
 
-    context 'logged-in user' do
+    context 'when logged in' do
       before { sign_in user }
 
-      it 'should have private content' do
+      it 'has private content' do
         create(:challenge, :with_team, date: Date.today)
         get results_path
         expect(response.body).to include('Official Results')
@@ -139,19 +139,19 @@ RSpec.describe StaticPagesController, type: :request do
         expect(response.body).to include('<a href="/challenges">publish them</a>.')
       end
 
-      it 'should contain challenge results table if published' do
+      it 'contains challenge results table if published' do
         create(:challenge, :with_team, :published, date: Date.today)
         get results_path
         expect(response.body).to have_selector('table.table-striped')
       end
 
-      it 'should contain challenge results table if not published' do
+      it 'contains challenge results table if not published' do
         create(:challenge, :with_team, date: Date.today)
         get results_path
         expect(response.body).to have_selector('table.table-striped')
       end
 
-      it 'should only contain the current year\'s challenges' do
+      it 'only contains the current year\'s challenges' do
         create(:challenge, :with_team, date: Date.today)
         create(:challenge, :with_team, date: 1.year.ago)
         get results_path
@@ -161,7 +161,7 @@ RSpec.describe StaticPagesController, type: :request do
   end
 
   describe 'kit' do
-    it 'should have the kit list' do
+    it 'has the kit list' do
       get kit_path
       expect(response).to have_http_status(:ok)
       expect(response.body).to include('Rucksack suitable for carrying your kit')
@@ -169,21 +169,21 @@ RSpec.describe StaticPagesController, type: :request do
   end
 
   describe 'rules' do
-    it 'should have content Rules' do
+    it 'has content Rules' do
       get rules_path
       expect(response.body).to include('Rules')
     end
   end
 
   describe 'about' do
-    it 'should have content About the Challenge' do
+    it 'has content About the Challenge' do
       get about_path
       expect(response.body).to include('About the Challenge')
     end
   end
 
   describe 'faq' do
-    it 'should have frequently asked questions' do
+    it 'has frequently asked questions' do
       get faq_path
       expect(response.body).to include('Frequently Asked Questions')
     end
@@ -203,12 +203,12 @@ RSpec.describe StaticPagesController, type: :request do
       )
     end
 
-    it 'should have the content Previous Results' do
+    it 'has the content Previous Results' do
       get archive_path
       expect(response.body).to include('Previous Results')
     end
 
-    it 'should not contain a block if challenge not published' do
+    it 'does not contain a block if challenge not published' do
       now = Date.today
       past = now - 1.year
       create(:challenge, :published, date: now)
@@ -218,7 +218,7 @@ RSpec.describe StaticPagesController, type: :request do
       expect(response.body).to have_selector('h3.center', text: now.year, count: 1)
     end
 
-    it 'should contain a block per challenge year if published' do
+    it 'contains a block per challenge year if published' do
       now = Date.today
       past = now - 1.year
       create(:challenge, :published, date: now)
@@ -240,20 +240,20 @@ RSpec.describe StaticPagesController, type: :request do
       expect(assigns(:challenges).to_a).to eq([five, eight])
     end
 
-    it 'should have the content year results' do
+    it 'has the content year results' do
       now = Date.today
       create(:challenge, :published, date: now)
       get year_archive_path(year: now.year)
       expect(response.body).to include("#{now.year} Results")
     end
 
-    it 'should contain a table of results if published' do
+    it 'contains a table of results if published' do
       create(:challenge, :with_team, :published, date: Date.today)
       get year_archive_path(year: Date.today.year)
       expect(response.body).to have_selector('table.table-striped', count: 1)
     end
 
-    it 'should not contain a table of results if not published' do
+    it 'does not contain a table of results if not published' do
       create(:challenge, :with_team, date: Date.today)
       get year_archive_path(year: Date.today.year)
       expect(response.body).not_to have_selector('table.table-striped', count: 1)

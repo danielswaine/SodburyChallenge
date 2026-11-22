@@ -4,17 +4,17 @@ RSpec.describe StaticPagesHelper, type: :helper do
   # results_table uses TeamsHelper's lateness methods, as views do.
   include TeamsHelper
 
-  describe 'group_list' do
+  describe '#group_list' do
     let(:challenge) { create(:challenge) }
 
-    context 'when no teams' do
-      it 'should return an empty string' do
+    context 'with no teams' do
+      it 'returns an empty string' do
         expect(group_list(challenge.teams)).to eq('')
       end
     end
 
-    context 'when two teams' do
-      it 'should return two groups separated by an ampersand' do
+    context 'with two teams' do
+      it 'returns two groups separated by an ampersand' do
         create(:team, group: :explorers, challenge: challenge)
         create(:team, group: :scouts, challenge: challenge)
 
@@ -22,8 +22,8 @@ RSpec.describe StaticPagesHelper, type: :helper do
       end
     end
 
-    context 'when more than two teams' do
-      it 'should return a comma list with final separator being an ampersand' do
+    context 'with more than two teams' do
+      it 'returns a comma list with final separator being an ampersand' do
         create(:team, group: :explorers, challenge: challenge)
         create(:team, group: :scouts, challenge: challenge)
         create(:team, group: :leaders, challenge: challenge)
@@ -33,9 +33,9 @@ RSpec.describe StaticPagesHelper, type: :helper do
     end
   end
 
-  describe 'results_table' do
+  describe '#results_table' do
     context 'when teams finished early with no equal scores' do
-      it 'should return ordered array of scores' do
+      it 'returns ordered array of scores' do
         t1 = create(:team, actual_start_time: '18:00', finish_time: '22:59', score: 1)
         t2 = create(:team, actual_start_time: '18:05', finish_time: '23:03', score: 2)
         t3 = create(:team, actual_start_time: '18:10', finish_time: '23:07', score: 3)
@@ -52,7 +52,7 @@ RSpec.describe StaticPagesHelper, type: :helper do
     end
 
     context 'when teams finished early with same score and time' do
-      it 'should return ordered array of scores with joint position' do
+      it 'returns ordered array of scores with joint position' do
         t1 = create(:team, actual_start_time: '18:00', finish_time: '22:59', score: 3)
         t2 = create(:team, actual_start_time: '18:05', finish_time: '23:04', score: 3)
         t3 = create(:team, actual_start_time: '18:10', finish_time: '23:09', score: 1)
@@ -69,7 +69,7 @@ RSpec.describe StaticPagesHelper, type: :helper do
     end
 
     context 'when teams finished with same score but different times' do
-      it 'should return ordered array of scores with joint position' do
+      it 'returns ordered array of scores with joint position' do
         t1 = create(:team, actual_start_time: '18:00', finish_time: '23:05', score: 3)
         t2 = create(:team, actual_start_time: '18:05', finish_time: '23:11', score: 3)
         t3 = create(:team, actual_start_time: '18:10', finish_time: '23:17', score: 1)
@@ -86,7 +86,7 @@ RSpec.describe StaticPagesHelper, type: :helper do
     end
 
     context 'when teams finished on time with same score and time' do
-      it 'should return ordered array of scores with joint position' do
+      it 'returns ordered array of scores with joint position' do
         t1 = create(:team, actual_start_time: '18:00', finish_time: '23:00', score: 3)
         t2 = create(:team, actual_start_time: '18:05', finish_time: '23:05', score: 1)
         t3 = create(:team, actual_start_time: '18:10', finish_time: '23:10', score: 1)
@@ -102,8 +102,8 @@ RSpec.describe StaticPagesHelper, type: :helper do
       end
     end
 
-    context 'when teams finished late (within 30 min allowance)' do
-      it 'should return ordered array of scores with joint position' do
+    context 'when teams finished late (within the 30-minute allowance)' do
+      it 'returns ordered array of scores with joint position' do
         t1 = create(:team, actual_start_time: '18:00', finish_time: '23:05', score: 3)
         t2 = create(:team, actual_start_time: '18:05', finish_time: '23:10', score: 1)
         t3 = create(:team, actual_start_time: '18:10', finish_time: '23:15', score: 1)
@@ -126,7 +126,7 @@ RSpec.describe StaticPagesHelper, type: :helper do
     end
 
     context 'when three teams tie on score and time' do
-      it 'should give all three the same position' do
+      it 'gives all three the same position' do
         create(:team, actual_start_time: '18:00', finish_time: '23:00', score: 3)
         create(:team, actual_start_time: '18:05', finish_time: '23:05', score: 3)
         create(:team, actual_start_time: '18:10', finish_time: '23:10', score: 3)
@@ -135,7 +135,7 @@ RSpec.describe StaticPagesHelper, type: :helper do
     end
 
     context 'when there are ties in two different scores' do
-      it 'should give each pair a joint position' do
+      it 'gives each pair a joint position' do
         create(:team, actual_start_time: '18:00', finish_time: '23:00', score: 5)
         create(:team, actual_start_time: '18:05', finish_time: '23:05', score: 5)
         create(:team, actual_start_time: '18:10', finish_time: '23:10', score: 2)
@@ -145,7 +145,7 @@ RSpec.describe StaticPagesHelper, type: :helper do
     end
 
     context 'when only some of the teams on a score tie on time' do
-      it 'should give the tied teams a joint position and the next team the next one',
+      it 'gives the tied teams a joint position and the next team the next one',
          skip: 'Bug: partial ties fall back to numbering every team separately (1st, 2nd, 3rd)' do
         create(:team, actual_start_time: '18:00', finish_time: '23:05', score: 3)
         create(:team, actual_start_time: '18:05', finish_time: '23:10', score: 3)
@@ -155,7 +155,7 @@ RSpec.describe StaticPagesHelper, type: :helper do
     end
 
     context 'when teams tie on score and time' do
-      it 'should list them in name order every time',
+      it 'lists them in name order every time',
          skip: 'Bug: tied teams have no tie-breaker, so their order can change between page loads' do
         create(:team, name: 'Zulu Scouts', actual_start_time: '18:00', finish_time: '23:00', score: 3)
         create(:team, name: 'Alpha Scouts', actual_start_time: '18:05', finish_time: '23:05', score: 3)
@@ -164,20 +164,20 @@ RSpec.describe StaticPagesHelper, type: :helper do
     end
   end
 
-  describe 'format_minutes_lates' do
-    context 'when minutes nil' do
+  describe '#format_minutes_late' do
+    context 'when minutes is nil' do
       it { expect(format_minutes_late(nil)).to eq('') }
     end
 
-    context 'when a teams finishes early' do
+    context 'when a team finishes early' do
       it { expect(format_minutes_late(-5)).to eq('(finished 5 minutes early)') }
     end
 
-    context 'when a teams finishes on time' do
+    context 'when a team finishes on time' do
       it { expect(format_minutes_late(0)).to eq('(finished exactly on time)') }
     end
 
-    context 'when a teams finishes late' do
+    context 'when a team finishes late' do
       it { expect(format_minutes_late(5)).to eq('(finished 5 minutes late)') }
     end
   end

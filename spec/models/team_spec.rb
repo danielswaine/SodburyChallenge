@@ -17,7 +17,7 @@ RSpec.describe Team, type: :model do
 
   describe 'validations' do
     context 'when given a new name' do
-      it 'it tidies the format' do
+      it 'tidies the format' do
         team = create(:team, name: 'a RandomTeam_name')
         team.valid?
         expect(team.name).to eq('A Random Team Name')
@@ -41,7 +41,7 @@ RSpec.describe Team, type: :model do
 
         it { is_expected.to allow_values(*valid_names).for(:name) }
 
-        it 'should not allow invalid characters' do
+        it 'does not allow invalid characters' do
           is_expected.not_to allow_values(*invalid_names)
             .for(:name)
             .with_message('contains invalid characters')
@@ -145,7 +145,7 @@ RSpec.describe Team, type: :model do
     end
 
     context 'when given a planned_start_time already used in same challenge' do
-      it 'should not allow time to be used' do
+      it 'does not allow time to be used' do
         challenge = create(:challenge)
         create(:team, challenge: challenge, planned_start_time: '18:00')
         team = build_stubbed(:team, challenge: challenge, planned_start_time: '18:00')
@@ -157,7 +157,7 @@ RSpec.describe Team, type: :model do
     end
 
     context 'when given a planned_start_time already used in another challenge' do
-      it 'should allow time to be used' do
+      it 'allows time to be used' do
         challenge = create(:challenge)
         challenge2 = create(:challenge)
         create(:team, challenge: challenge, planned_start_time: '18:00')
@@ -192,16 +192,16 @@ RSpec.describe Team, type: :model do
                          .sample(3).to_s.tr('[]', '')
     end
 
-    context 'when visited empty' do
-      it 'should not calculate score' do
+    context 'when visited is empty' do
+      it 'does not calculate score' do
         team = create(:team, visited: nil)
         team.valid?
         expect(team.score).to eq(nil)
       end
     end
 
-    context 'when visited not empty' do
-      it 'should calculate score' do
+    context 'when visited is not empty' do
+      it 'calculates score' do
         team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
@@ -213,8 +213,8 @@ RSpec.describe Team, type: :model do
       end
     end
 
-    context 'when team does not visit compulsory' do
-      it 'should disqualify team' do
+    context 'when the team does not visit compulsory' do
+      it 'disqualifies team' do
         team.update!(
           visited: goals,
           actual_start_time: '18:00',
@@ -230,9 +230,9 @@ RSpec.describe Team, type: :model do
       bonus_one bonus_two bonus_three bonus_four bonus_five
     ].freeze
 
-    context 'when team gets bonus based on specific checkpoints' do
+    context 'when the team gets a bonus for specific checkpoints' do
       bonus_attributes.each do |bonus|
-        it "should add #{bonus} points to their score" do
+        it "adds #{bonus} points to their score" do
           specific_checkpoint_bonus = "{ visit: [#{goals}], value: 50}"
           five_hour_challenge.update_attribute(bonus, specific_checkpoint_bonus)
           five_hour_challenge.valid?
@@ -248,9 +248,9 @@ RSpec.describe Team, type: :model do
       end
     end
 
-    context 'when team gets bonus based on total visited' do
+    context 'when the team gets a bonus for the number visited' do
       bonus_attributes.each do |bonus|
-        it "should add #{bonus} points to their score" do
+        it "adds #{bonus} points to their score" do
           total_visited_bonus = '{ visit: 2, value: 50}'
           five_hour_challenge.update_attribute(bonus, total_visited_bonus)
           five_hour_challenge.valid?
@@ -266,8 +266,8 @@ RSpec.describe Team, type: :model do
       end
     end
 
-    context 'when team does not phone in' do
-      it 'should disqualify team' do
+    context 'when the team does not phone in' do
+      it 'disqualifies team' do
         team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
@@ -279,8 +279,8 @@ RSpec.describe Team, type: :model do
       end
     end
 
-    context 'when team phones in late' do
-      it 'should remove some of 30 point bonus (after planned phone in)' do
+    context 'when the team phones in late' do
+      it 'removes some of 30 point bonus (after planned phone in)' do
         team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
@@ -292,8 +292,8 @@ RSpec.describe Team, type: :model do
       end
     end
 
-    context 'when team phones in late' do
-      it 'should remove some of 30 point bonus (before planned phone in)' do
+    context 'when the team phones in late' do
+      it 'removes some of 30 point bonus (before planned phone in)' do
         team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
@@ -305,8 +305,8 @@ RSpec.describe Team, type: :model do
       end
     end
 
-    context 'when team phones in on time' do
-      it 'should give full 30 point bonus' do
+    context 'when the team phones in on time' do
+      it 'gives full 30 point bonus' do
         team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
@@ -318,8 +318,8 @@ RSpec.describe Team, type: :model do
       end
     end
 
-    context 'when team returns late' do
-      it 'should disqualify team' do
+    context 'when the team returns late' do
+      it 'disqualifies team' do
         team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
@@ -331,8 +331,8 @@ RSpec.describe Team, type: :model do
       end
     end
 
-    context 'when team returns within 30 minute limit' do
-      it 'should remove some of 30 point bonus' do
+    context 'when the team returns within the 30-minute limit' do
+      it 'removes some of 30 point bonus' do
         team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
@@ -344,8 +344,8 @@ RSpec.describe Team, type: :model do
       end
     end
 
-    context 'when team returns on time' do
-      it 'should give full 30 point bonus' do
+    context 'when the team returns on time' do
+      it 'gives full 30 point bonus' do
         team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
@@ -357,8 +357,8 @@ RSpec.describe Team, type: :model do
       end
     end
 
-    context 'when team returns early' do
-      it 'should give full 30 point bonus' do
+    context 'when the team returns early' do
+      it 'gives full 30 point bonus' do
         team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
@@ -370,8 +370,8 @@ RSpec.describe Team, type: :model do
       end
     end
 
-    context 'when team drops out' do
-      it 'should disqualify team' do
+    context 'when the team drops out' do
+      it 'disqualifies team' do
         team.update!(
           visited: compulsory + goals,
           actual_start_time: '18:00',
@@ -383,7 +383,7 @@ RSpec.describe Team, type: :model do
       end
     end
 
-    context 'when times are >= 12 hours apart (lateness_in_minutes)' do
+    context 'when times are 12 or more hours apart' do
       it 'treats a return just after midnight as late, not early' do
         team.update!(
           visited: compulsory + goals,

@@ -99,8 +99,8 @@ RSpec.describe Challenge, type: :model do
   end
 
   describe '.find_goals_from_same_challenge_date' do
-    context 'with goal from one challenge' do
-      it 'should include the goal data' do
+    context 'with a goal from one challenge' do
+      it 'includes the goal data' do
         challenge = create(:challenge)
         goal = create(:goal, challenge: challenge)
         expect(Challenge.find_goals_from_same_challenge_date(challenge.date)).to eq(
@@ -129,8 +129,8 @@ RSpec.describe Challenge, type: :model do
       end
     end
 
-    context 'with same goal on different challenge dates' do
-      it 'should include the goal data from one challenge' do
+    context 'with the same goal on different challenge dates' do
+      it 'includes the goal data from one challenge' do
         challenge = create(:challenge, date: Date.today)
         challenge1 = create(:challenge, date: Date.today - 1.day)
         goal = create(:goal, challenge: challenge)
@@ -153,8 +153,8 @@ RSpec.describe Challenge, type: :model do
       end
     end
 
-    context 'with same goal in multiple challenges' do
-      it 'should format all goals' do
+    context 'with the same goal in multiple challenges' do
+      it 'formats all goals' do
         checkpoint = create(:checkpoint)
         challenge = create(:challenge, date: Date.today)
         challenge2 = create(:challenge, :eight_hour, date: Date.today)
@@ -186,8 +186,8 @@ RSpec.describe Challenge, type: :model do
       end
     end
 
-    context 'with start goal' do
-      it 'should format data as start' do
+    context 'with a start goal' do
+      it 'formats data as start' do
         challenge = create(:challenge)
         goal = create(:goal, :start_point, challenge: challenge)
         expect(Challenge.find_goals_from_same_challenge_date(challenge.date)).to eq(
@@ -208,8 +208,8 @@ RSpec.describe Challenge, type: :model do
       end
     end
 
-    context 'with compulsory goal' do
-      it 'should format data as compulsory' do
+    context 'with a compulsory goal' do
+      it 'formats data as compulsory' do
         challenge = create(:challenge)
         goal = create(:goal, :compulsory, challenge: challenge)
         expect(Challenge.find_goals_from_same_challenge_date(challenge.date)).to eq(

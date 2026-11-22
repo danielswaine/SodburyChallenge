@@ -5,40 +5,40 @@ RSpec.describe Goal, type: :request do
   let(:goal) { create(:goal) }
   let(:spare_checkpoint) { create(:checkpoint) }
 
-  describe 'non-logged in user' do
+  context 'when logged out' do
     let(:login_message) { 'Please log in to manage goals.' }
 
-    describe 'get new' do
+    describe 'new' do
       subject { get new_goal_path }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'get edit' do
+    describe 'edit' do
       subject { get edit_goal_path(goal) }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'submitting to create action' do
+    describe 'create' do
       subject { post goals_path }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'submitting to update action' do
+    describe 'update' do
       subject { patch goal_path(goal) }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'submitting to destroy action' do
+    describe 'destroy' do
       subject { delete goal_path(goal) }
       it_behaves_like 'a page requiring login'
     end
   end
 
-  describe 'logged in user' do
+  context 'when logged in' do
     before { sign_in user }
 
     describe 'new' do
-      it 'should assign new goal' do
+      it 'assigns new goal' do
         get new_goal_path, { challenge: goal.challenge.id }
         expect(assigns(:goal)).to be_a_new(Goal)
       end
@@ -46,7 +46,7 @@ RSpec.describe Goal, type: :request do
 
     describe 'create' do
       context 'with invalid information' do
-        it 'should not create a goal' do
+        it 'does not create a goal' do
           post goals_path, { goal: { points_value: '' } }
           expect(Goal.count).to eq(0)
           expect(response).to render_template(:new)
@@ -54,7 +54,7 @@ RSpec.describe Goal, type: :request do
       end
 
       context 'with valid information' do
-        it 'should create a goal' do
+        it 'creates a goal' do
           post goals_path, { goal: {
             challenge_id: goal.challenge.id,
             checkpoint_id: spare_checkpoint.id,
@@ -78,7 +78,7 @@ RSpec.describe Goal, type: :request do
 
     describe 'update' do
       context 'with invalid information' do
-        it 'should not update goal' do
+        it 'does not update goal' do
           patch goal_path(goal), { goal: { points_value: '' } }
           expect(Goal.count).to eq(1)
           expect(response).to render_template(:edit)
@@ -86,7 +86,7 @@ RSpec.describe Goal, type: :request do
       end
 
       context 'with valid information' do
-        it 'should update goal' do
+        it 'updates goal' do
           patch goal_path(goal), { goal: { compulsory: true } }
           expect(Goal.count).to eq(1)
           expect_redirect_with_flash(challenge_path(goal.challenge), success: 'Goal updated.')
@@ -96,7 +96,7 @@ RSpec.describe Goal, type: :request do
     end
 
     describe 'destroy' do
-      it 'should destroy goal' do
+      it 'destroys goal' do
         delete goal_path(goal)
         expect(Goal.count).to eq(0)
         expect_redirect_with_flash(challenge_path(goal.challenge), success: 'Goal removed.')

@@ -6,45 +6,45 @@ RSpec.describe Challenge, type: :request do
 
   let(:login_message) { 'Please log in to manage challenges.' }
 
-  describe 'non-logged in user' do
-    describe 'get index' do
+  context 'when logged out' do
+    describe 'index' do
       subject { get challenges_path }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'get show' do
-      context 'html' do
+    describe 'show' do
+      context 'when requested as HTML' do
         subject { get challenge_path(challenge), format: :html }
         it_behaves_like 'a page requiring login'
       end
 
-      context 'pdf' do
+      context 'when requested as a PDF' do
         subject { get challenge_path(challenge), format: :pdf }
         it_behaves_like 'a page requiring login'
       end
     end
 
-    describe 'get clipper' do
+    describe 'clipper' do
       subject { get clipper_path(challenge) }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'get master list' do
+    describe 'master_list' do
       subject { get master_list_path(challenge) }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'get team certificates' do
+    describe 'team_certificates' do
       subject { get team_certificates_path(challenge) }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'get statistics' do
+    describe 'statistics' do
       subject { get statistics_path(challenge) }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'get map update' do
+    describe 'map_update' do
       subject { get map_update_path(challenge) }
       it_behaves_like 'a page requiring login'
 
@@ -54,12 +54,12 @@ RSpec.describe Challenge, type: :request do
       end
     end
 
-    describe 'get map' do
+    describe 'map' do
       subject { get map_path(challenge) }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'patch publish' do
+    describe 'publish (PATCH)' do
       subject { patch publish_path(challenge) }
       it_behaves_like 'a page requiring login'
 
@@ -69,17 +69,17 @@ RSpec.describe Challenge, type: :request do
       end
     end
 
-    describe 'put publish' do
+    describe 'publish (PUT)' do
       subject { put publish_path(challenge) }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'get new' do
+    describe 'new' do
       subject { get new_challenge_path }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'submitting to create action' do
+    describe 'create' do
       subject { post challenges_path, challenge: { date: Date.today, time_allowed: 5 } }
       it_behaves_like 'a page requiring login'
 
@@ -88,7 +88,7 @@ RSpec.describe Challenge, type: :request do
       end
     end
 
-    describe 'submitting to update action' do
+    describe 'update' do
       subject { patch challenge_path(challenge), challenge: { time_allowed: 8 } }
       it_behaves_like 'a page requiring login'
 
@@ -97,7 +97,7 @@ RSpec.describe Challenge, type: :request do
       end
     end
 
-    describe 'submitting to destroy action' do
+    describe 'destroy' do
       subject { delete challenge_path(challenge) }
       it_behaves_like 'a page requiring login'
 
@@ -108,7 +108,7 @@ RSpec.describe Challenge, type: :request do
     end
   end
 
-  describe 'logged in' do
+  context 'when logged in' do
     before { sign_in user }
 
     describe 'index' do
@@ -131,7 +131,7 @@ RSpec.describe Challenge, type: :request do
         expect(assigns(:goals).to_a).to eq [g1, g2]
       end
 
-      context 'html' do
+      context 'when requested as HTML' do
         it 'renders page' do
           get challenge_path(challenge)
           expect(response.body).to include(
@@ -140,15 +140,15 @@ RSpec.describe Challenge, type: :request do
         end
       end
 
-      context 'pdf' do
-        context 'when no checkpoints to display' do
+      context 'when requested as a PDF' do
+        context 'when there are no checkpoints to display' do
           it 'redirects to the challenge saying no checkpoints have been added' do
             get challenge_path(challenge), format: :pdf
             expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
           end
         end
 
-        context 'when checkpoints to display' do
+        context 'when there are checkpoints to display' do
           it 'downloads pdf' do
             create(:goal, challenge: challenge)
             get challenge_path(challenge), format: :pdf
@@ -223,14 +223,14 @@ RSpec.describe Challenge, type: :request do
         )
       end
 
-      context 'when no checkpoints to display' do
+      context 'when there are no checkpoints to display' do
         it 'redirects to the challenge saying no checkpoints have been added' do
           get master_list_path(challenge, date: challenge.date), format: :pdf
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
         end
       end
 
-      context 'when checkpoints to display' do
+      context 'when there are checkpoints to display' do
         it 'downloads pdf' do
           create(:goal, challenge: challenge)
           get master_list_path(challenge, date: challenge.date), format: :pdf
@@ -269,7 +269,7 @@ RSpec.describe Challenge, type: :request do
         expect(response).to be_pdf
       end
 
-      context 'when no teams to display' do
+      context 'when there are no teams to display' do
         it 'redirects to the challenge saying no teams have been added' do
           get team_certificates_path(challenge, date: challenge.date), format: :pdf
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No teams added.')

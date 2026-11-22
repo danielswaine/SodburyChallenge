@@ -4,45 +4,45 @@ RSpec.describe User, type: :request do
   let(:admin) { create(:user, :admin) }
   let(:non_admin) { create(:user) }
 
-  describe 'non-logged in user' do
+  context 'when logged out' do
     let(:login_message) { 'Please log in to manage users.' }
 
-    describe 'get index' do
+    describe 'index' do
       subject { get users_path }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'get new' do
+    describe 'new' do
       subject { get new_user_path }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'get edit' do
+    describe 'edit' do
       subject { get edit_user_path(non_admin) }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'submitting to create action' do
+    describe 'create' do
       subject { post users_path }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'submitting to update action' do
+    describe 'update' do
       subject { patch user_path(non_admin) }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'submitting to destroy action' do
+    describe 'destroy' do
       subject { delete user_path(non_admin) }
       it_behaves_like 'a page requiring login'
     end
   end
 
-  describe 'logged in' do
+  context 'when logged in' do
     before { sign_in admin }
 
     describe 'index' do
-      it 'should assign @users' do
+      it 'assigns @users' do
         get edit_user_path(non_admin) # Force use of non_admin in this test
         get users_path
         expect(assigns(:users).to_a).to eq([admin, non_admin])
@@ -50,7 +50,7 @@ RSpec.describe User, type: :request do
     end
 
     describe 'new' do
-      it 'should assign new user' do
+      it 'assigns new user' do
         get new_user_path
         expect(assigns(:user)).to be_a_new(User)
       end
@@ -58,7 +58,7 @@ RSpec.describe User, type: :request do
 
     describe 'create' do
       context 'with invalid information' do
-        it 'should not create a user' do
+        it 'does not create a user' do
           post users_path, { user: { email: '' } }
           expect(User.count).to eq(1)
           expect(response).to render_template(:new)
@@ -66,7 +66,7 @@ RSpec.describe User, type: :request do
       end
 
       context 'with valid information' do
-        it 'should create a user' do
+        it 'creates a user' do
           post users_path, { user: {
             name: 'John Doe',
             email: 'john@doe.com',
@@ -84,15 +84,15 @@ RSpec.describe User, type: :request do
     end
 
     describe 'edit' do
-      context 'editing own account' do
-        it 'should be allowed' do
+      context 'when editing their own account' do
+        it 'is allowed' do
           get edit_user_path(admin)
           expect(response.body).to include('Manage Your Account')
         end
       end
 
-      context 'editing another account' do
-        it 'should not be allowed' do
+      context 'when editing another account' do
+        it 'is not allowed' do
           get edit_user_path(non_admin)
           expect_redirect_with_flash(users_url, danger: 'You can only edit your own account.')
         end
@@ -101,7 +101,7 @@ RSpec.describe User, type: :request do
 
     describe 'update' do
       context 'with invalid information' do
-        it 'should not update user' do
+        it 'does not update user' do
           old_email = admin.email
           patch user_path(admin), { user: { email: '' } }
           expect(response).to render_template(:edit)
@@ -110,7 +110,7 @@ RSpec.describe User, type: :request do
       end
 
       context 'with valid information' do
-        it 'should update user' do
+        it 'updates user' do
           patch user_path(admin), { user: { name: 'John Jones' } }
           expect(User.count).to eq(1)
           expect_redirect_with_flash(users_path, success: 'Account details updated.')
@@ -119,7 +119,7 @@ RSpec.describe User, type: :request do
       end
 
       context 'when updating another user\'s account' do
-        it 'should not be allowed' do
+        it 'is not allowed' do
           original_name = non_admin.name
           patch user_path(non_admin), { user: { name: 'Test' } }
           expect_redirect_with_flash(users_url, danger: 'You can only edit your own account.')
@@ -130,7 +130,7 @@ RSpec.describe User, type: :request do
 
     describe 'destroy' do
       context 'when deleting a non-admin' do
-        it 'should destroy user' do
+        it 'destroys user' do
           old_name = non_admin.name
           delete user_path(non_admin)
           expect(User.count).to eq(1)
@@ -139,7 +139,7 @@ RSpec.describe User, type: :request do
       end
 
       context 'when deleting an admin' do
-        it 'should not be allowed' do
+        it 'is not allowed' do
           second_admin = create(:user, :admin)
           delete user_path(second_admin)
           expect(User.count).to eq(2)
@@ -149,7 +149,7 @@ RSpec.describe User, type: :request do
       end
 
       context 'when deleting own account' do
-        it 'should not be allowed' do
+        it 'is not allowed' do
           delete user_path(admin)
           expect(User.count).to eq(1)
           expect_redirect_with_flash(users_url, danger: 'You cannot remove yourself.')

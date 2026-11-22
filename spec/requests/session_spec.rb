@@ -77,7 +77,7 @@ RSpec.describe SessionsController, type: :request do
       end
     end
 
-    context 'after being sent to log in from a protected page' do
+    context 'when sent to log in from a protected page' do
       it 'redirects back to that page' do
         get teams_path
         expect(response).to redirect_to(login_path)
@@ -94,7 +94,7 @@ RSpec.describe SessionsController, type: :request do
       end
     end
 
-    context 'after being sent to log in by a non-GET request' do
+    context 'when sent to log in by a non-GET request' do
       it 'redirects to the home page' do
         patch team_path(team)
         expect(response).to redirect_to(login_path)
@@ -120,7 +120,7 @@ RSpec.describe SessionsController, type: :request do
       end
     end
 
-    context 'when not logged in' do
+    context 'when logged out' do
       it 'redirects to the home page without a message' do
         delete logout_path
         expect(response).to redirect_to(root_url)

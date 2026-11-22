@@ -4,52 +4,52 @@ RSpec.describe Checkpoint, type: :request do
   let(:user) { create(:user) }
   let(:checkpoint) { create(:checkpoint) }
 
-  describe 'non-logged in user' do
+  context 'when logged out' do
     let(:login_message) { 'Please log in to manage checkpoints.' }
 
-    describe 'get index' do
+    describe 'index' do
       subject { get checkpoints_path }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'get new' do
+    describe 'new' do
       subject { get new_checkpoint_path }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'get edit' do
+    describe 'edit' do
       subject { get edit_checkpoint_path(checkpoint) }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'submitting to create action' do
+    describe 'create' do
       subject { post checkpoints_path }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'submitting to update action' do
+    describe 'update' do
       subject { patch checkpoint_path(checkpoint) }
       it_behaves_like 'a page requiring login'
     end
 
-    describe 'submitting to destroy action' do
+    describe 'destroy' do
       subject { delete checkpoint_path(checkpoint) }
       it_behaves_like 'a page requiring login'
     end
   end
 
-  describe 'logged in' do
+  context 'when logged in' do
     before { sign_in user }
 
     describe 'index' do
-      context 'html format' do
-        it 'should paginate all checkpoints' do
+      context 'when requested as HTML' do
+        it 'paginates all checkpoints' do
           create_list(:checkpoint, 40)
           get checkpoints_path
           expect(response.body).to have_selector('div.pagination')
         end
 
-        it 'should list each checkpoint' do
+        it 'lists each checkpoint' do
           create_list(:checkpoint, 20)
           get checkpoints_path
           Checkpoint.paginate(page: 1, per_page: 20).each do |checkpoint|
@@ -59,7 +59,7 @@ RSpec.describe Checkpoint, type: :request do
           end
         end
 
-        it 'should order by checkpoint number' do
+        it 'orders by checkpoint number' do
           cp = create(:checkpoint, number: 6)
           cp2 = create(:checkpoint, number: 9)
           cp3 = create(:checkpoint, number: 1)
@@ -69,16 +69,16 @@ RSpec.describe Checkpoint, type: :request do
         end
       end
 
-      context 'pdf format' do
-        context 'when no checkpoints to display' do
-          it 'should redirect to checkpoints saying no checkpoints have been added' do
+      context 'when requested as a PDF' do
+        context 'when there are no checkpoints to display' do
+          it 'redirects to checkpoints saying no checkpoints have been added' do
             get checkpoints_path, format: :pdf
             expect_redirect_with_flash(checkpoints_path, danger: 'No checkpoints added.')
           end
         end
 
-        context 'when checkpoints to display' do
-          it 'should download pdf' do
+        context 'when there are checkpoints to display' do
+          it 'downloads pdf' do
             create(:checkpoint)
             get checkpoints_path, format: :pdf
             expect(response).to be_pdf
@@ -89,15 +89,15 @@ RSpec.describe Checkpoint, type: :request do
 
     describe 'new' do
       context 'when no checkpoints exist' do
-        it 'should assign first checkpoint number as 1' do
+        it 'assigns first checkpoint number as 1' do
           get new_checkpoint_path
           expect(assigns(:checkpoint)).to be_a_new(Checkpoint)
           expect(assigns(:checkpoint).number).to eq(1)
         end
       end
 
-      context 'when checkpoints exists' do
-        it 'should assign new checkpoint with next available number' do
+      context 'when checkpoints exist' do
+        it 'assigns new checkpoint with next available number' do
           second_checkpoint = create(:checkpoint)
           get new_checkpoint_path
           expect(assigns(:checkpoint)).to be_a_new(Checkpoint)
@@ -108,7 +108,7 @@ RSpec.describe Checkpoint, type: :request do
       end
 
       context 'when checkpoints have a gap in numbering' do
-        it 'should assign the max number' do
+        it 'assigns the max number' do
           create(:checkpoint, number: 5)
           create(:checkpoint, number: 10)
           get new_checkpoint_path
@@ -120,7 +120,7 @@ RSpec.describe Checkpoint, type: :request do
 
     describe 'create' do
       context 'with invalid information' do
-        it 'should not create a checkpoint' do
+        it 'does not create a checkpoint' do
           post checkpoints_path, { checkpoint: { description: '' } }
           expect(Checkpoint.count).to eq(0)
           expect(response).to render_template(:new)
@@ -128,7 +128,7 @@ RSpec.describe Checkpoint, type: :request do
       end
 
       context 'with valid information' do
-        it 'should create a checkpoint' do
+        it 'creates a checkpoint' do
           next_number = checkpoint.number + 1
           post checkpoints_path, { checkpoint: {
             number: next_number,
@@ -154,7 +154,7 @@ RSpec.describe Checkpoint, type: :request do
 
     describe 'update' do
       context 'with invalid information' do
-        it 'should not update checkpoint' do
+        it 'does not update checkpoint' do
           old_description = checkpoint.description
           patch checkpoint_path(checkpoint), { checkpoint: { description: '' } }
           expect(response).to render_template(:edit)
@@ -163,7 +163,7 @@ RSpec.describe Checkpoint, type: :request do
       end
 
       context 'with valid information' do
-        it 'should update checkpoint' do
+        it 'updates checkpoint' do
           patch checkpoint_path(checkpoint), { checkpoint: {
             description: 'On fence'
           } }
@@ -178,7 +178,7 @@ RSpec.describe Checkpoint, type: :request do
     end
 
     describe 'destroy' do
-      it 'should destroy checkpoint' do
+      it 'destroys checkpoint' do
         old_number = checkpoint.number
         delete checkpoint_path(checkpoint)
         expect(Checkpoint.count).to eq(0)

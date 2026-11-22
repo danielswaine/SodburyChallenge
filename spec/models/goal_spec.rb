@@ -24,7 +24,7 @@ RSpec.describe Goal, type: :model do
     end
 
     context 'when setting goal type' do
-      it 'should validate that it cannot be a start and compulsory' do
+      it 'validates that it cannot be a start and compulsory' do
         goal = build_stubbed(:goal, start_point: true, compulsory: true)
         goal.valid?
         expect(goal.errors[:base]).to eq(
@@ -34,7 +34,7 @@ RSpec.describe Goal, type: :model do
     end
 
     context 'when validating if a start point already exists' do
-      it 'should validate that a start point does not already exist' do
+      it 'validates that a start point does not already exist' do
         challenge = create(:challenge)
         create(:goal, challenge: challenge, start_point: true)
         new_goal = build_stubbed(:goal, challenge: challenge, start_point: true)
@@ -44,7 +44,7 @@ RSpec.describe Goal, type: :model do
         )
       end
 
-      it 'should allow start point even if one exists on another challenge' do
+      it 'allows start point even if one exists on another challenge' do
         old_challenge = create(:challenge)
         create(:goal, challenge: old_challenge, start_point: true)
         new_challenge = create(:challenge)
@@ -55,7 +55,7 @@ RSpec.describe Goal, type: :model do
     end
 
     context 'when validating if checkpoint used before' do
-      it 'should validate that the goal has not been added previously' do
+      it 'validates that the goal has not been added previously' do
         challenge = create(:challenge)
         existing = create(:goal, challenge: challenge)
         new_goal = build_stubbed(:goal, checkpoint_id: existing.checkpoint_id, challenge: challenge)
@@ -65,7 +65,7 @@ RSpec.describe Goal, type: :model do
         )
       end
 
-      it 'should allow goal even if used in another challenge' do
+      it 'allows goal even if used in another challenge' do
         old_challenge = create(:challenge)
         existing = create(:goal, challenge: old_challenge)
         new_challenge = create(:challenge)
