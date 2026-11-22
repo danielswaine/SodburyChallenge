@@ -75,6 +75,47 @@ RSpec.describe StaticPagesController, type: :request do
         expect(response.body).not_to have_selector('table.table-striped')
       end
 
+      context 'with teams from every kind of group' do
+        before do
+          challenge = create(:challenge, :published, date: Date.today)
+          {
+            'Alpha Scouts' => [:scouts, 100], 'Beta Guides' => [:guides, 90],
+            'Gamma Explorers' => [:explorers, 120], 'Delta Leaders' => [:leaders, 50],
+            'Epsilon Team' => [:non_competitive, 80]
+          }.each do |name, (group, score)|
+            create(:team, challenge: challenge, name: name, group: group, score: score)
+          end
+          create(:team, challenge: challenge, name: 'Zeta Scouts', group: :scouts,
+                        score: 200, disqualified: true)
+          get results_path
+        end
+
+        let(:page) { Capybara.string(response.body) }
+        let(:tables) { page.all('table.table-striped') }
+
+        # The team names in each results table, in order.
+        def names_in(table)
+          table.all('tbody tr').map { |row| row.all('td')[1].text.strip }
+        end
+
+        it 'puts each group in its own section' do
+          expect(page.all('h3').map { |h| h.text.strip }).to eq(
+            ['Scouts & Guides', 'Explorers', 'Leaders', 'Non Competitive']
+          )
+          expect(names_in(tables[0])).to eq(['Alpha Scouts', 'Beta Guides'])
+          expect(names_in(tables[1])).to eq(['Gamma Explorers'])
+          expect(names_in(tables[2])).to eq(['Delta Leaders'])
+        end
+
+        it 'leaves disqualified teams out of the rankings and lists them as non-competitive' do
+          ranked = tables.first(3).flat_map { |table| names_in(table) }
+          expect(ranked).not_to include('Zeta Scouts')
+          non_competitive = names_in(tables[3])
+          expect(non_competitive.first).to eq('Epsilon Team (N/C)')
+          expect(non_competitive.last).to start_with('Zeta Scouts (Disqualified')
+        end
+      end
+
       it 'should only contain the current year\'s challenges' do
         create(:challenge, :with_team, date: Date.today)
         create(:challenge, :with_team, date: 1.year.ago)
@@ -105,7 +146,7 @@ RSpec.describe StaticPagesController, type: :request do
       end
 
       it 'should contain challenge results table if not published' do
-        create(:challenge, :with_team, :published, date: Date.today)
+        create(:challenge, :with_team, date: Date.today)
         get results_path
         expect(response.body).to have_selector('table.table-striped')
       end

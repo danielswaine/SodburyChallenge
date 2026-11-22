@@ -116,6 +116,50 @@ RSpec.describe StaticPagesHelper, type: :helper do
         )
       end
     end
+
+    # Tied teams can come back in any order, so these check positions in order
+    # and which teams share them, not which tied team is listed first.
+    def positions(teams)
+      results_table(teams).map { |row| row[:position] }
+    end
+
+    context 'when three teams tie on score and time' do
+      it 'should give all three the same position' do
+        create(:team, actual_start_time: '18:00', finish_time: '23:00', score: 3)
+        create(:team, actual_start_time: '18:05', finish_time: '23:05', score: 3)
+        create(:team, actual_start_time: '18:10', finish_time: '23:10', score: 3)
+        expect(positions(Team.all)).to eq(%w[1st= 1st= 1st=])
+      end
+    end
+
+    context 'when there are ties in two different scores' do
+      it 'should give each pair a joint position' do
+        create(:team, actual_start_time: '18:00', finish_time: '23:00', score: 5)
+        create(:team, actual_start_time: '18:05', finish_time: '23:05', score: 5)
+        create(:team, actual_start_time: '18:10', finish_time: '23:10', score: 2)
+        create(:team, actual_start_time: '18:15', finish_time: '23:15', score: 2)
+        expect(positions(Team.all)).to eq(%w[1st= 1st= 2nd= 2nd=])
+      end
+    end
+
+    context 'when only some of the teams on a score tie on time' do
+      it 'should give the tied teams a joint position and the next team the next one',
+         skip: 'Bug: partial ties fall back to numbering every team separately (1st, 2nd, 3rd)' do
+        create(:team, actual_start_time: '18:00', finish_time: '23:05', score: 3)
+        create(:team, actual_start_time: '18:05', finish_time: '23:10', score: 3)
+        create(:team, actual_start_time: '18:10', finish_time: '23:30', score: 3)
+        expect(positions(Team.all)).to eq(%w[1st= 1st= 2nd])
+      end
+    end
+
+    context 'when teams tie on score and time' do
+      it 'should list them in name order every time',
+         skip: 'Bug: tied teams have no tie-breaker, so their order can change between page loads' do
+        create(:team, name: 'Zulu Scouts', actual_start_time: '18:00', finish_time: '23:00', score: 3)
+        create(:team, name: 'Alpha Scouts', actual_start_time: '18:05', finish_time: '23:05', score: 3)
+        expect(results_table(Team.all).map { |row| row[:name] }).to eq(['Alpha Scouts', 'Zulu Scouts'])
+      end
+    end
   end
 
   describe 'format_minutes_lates' do

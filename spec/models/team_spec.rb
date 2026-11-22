@@ -445,5 +445,101 @@ RSpec.describe Team, type: :model do
         expect(team.score).to eq(125)
       end
     end
+
+    # Scores a team that set off at 18:00 (so due to phone in at 20:30 and
+    # finish at 23:00 in this 5-hour challenge). 30 to start + 50 compulsory +
+    # 3 x 10 goals + 30 phone-in = 140 when on time with no bonuses.
+    def score_team(visited:, phone_in: '20:30', finish: '23:00')
+      team.update!(
+        visited: visited, actual_start_time: '18:00',
+        phone_in_time: phone_in, finish_time: finish
+      )
+    end
+
+    context 'when a bonus is not earned' do
+      it 'withholds a specific-checkpoints bonus if one of them was missed' do
+        # The bonus needs all five ordinary checkpoints; the team visits three.
+        all = five_hour_challenge.goals.where(compulsory: false).map { |g| g.checkpoint.number }
+        five_hour_challenge.update_attribute(:bonus_one, "{ visit: [#{all.join(', ')}], value: 50}")
+        score_team(visited: compulsory + goals)
+        expect(team.score).to eq(140)
+      end
+
+      it 'withholds a total-visited bonus if the team is one short' do
+        five_hour_challenge.update_attribute(:bonus_one, '{ visit: 5, value: 50}')
+        score_team(visited: compulsory + goals) # 4 checkpoints
+        expect(team.score).to eq(140)
+      end
+    end
+
+    context 'when the team visits exactly the number a bonus needs' do
+      it 'gives the bonus' do
+        five_hour_challenge.update_attribute(:bonus_one, '{ visit: 4, value: 50}')
+        score_team(visited: compulsory + goals) # 4 checkpoints
+        expect(team.score).to eq(190)
+      end
+    end
+
+    context 'when the team earns two bonuses' do
+      it 'adds both' do
+        five_hour_challenge.update_attribute(:bonus_one, '{ visit: 2, value: 50}')
+        five_hour_challenge.update_attribute(:bonus_two, '{ visit: 3, value: 20}')
+        score_team(visited: compulsory + goals)
+        expect(team.score).to eq(210)
+      end
+    end
+
+    context 'when the team returns 29 minutes late' do
+      it 'takes off 29 points without disqualifying' do
+        score_team(visited: compulsory + goals, finish: '23:29')
+        expect(team.disqualified).to eq(false)
+        expect(team.score).to eq(111)
+      end
+    end
+
+    context 'when the team returns exactly 30 minutes late' do
+      it 'disqualifies the team and takes off 30 points' do
+        score_team(visited: compulsory + goals, finish: '23:30')
+        expect(team.disqualified).to eq(true)
+        expect(team.score).to eq(110)
+      end
+    end
+
+    context 'when the team phones in more than 30 minutes out' do
+      it 'gives no phone-in points rather than taking points off' do
+        score_team(visited: compulsory + goals, phone_in: '21:15') # 45 minutes late
+        expect(team.disqualified).to eq(false)
+        expect(team.score).to eq(110)
+      end
+    end
+
+    context 'with two compulsory checkpoints' do
+      let!(:first_compulsory) { compulsory } # worked out before the second exists
+      let!(:second_compulsory) do
+        create(:goal, :compulsory, points_value: 50, challenge: five_hour_challenge).tap do
+          five_hour_challenge.goals.reset
+        end
+      end
+
+      it 'disqualifies a team that visits only one of them' do
+        score_team(visited: first_compulsory + goals)
+        expect(team.disqualified).to eq(true)
+      end
+
+      it 'does not disqualify a team that visits both' do
+        score_team(visited: "#{first_compulsory}#{second_compulsory.checkpoint.number}, #{goals}")
+        expect(team.disqualified).to eq(false)
+        expect(team.score).to eq(190)
+      end
+    end
+
+    context 'when visited is cleared after scoring' do
+      it 'clears the score',
+         skip: 'Bug: the score is only worked out when visited is present, so the old score stays' do
+        score_team(visited: compulsory + goals)
+        team.update!(visited: '')
+        expect(team.reload.score).to be_nil
+      end
+    end
   end
 end

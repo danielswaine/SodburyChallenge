@@ -128,7 +128,7 @@ RSpec.describe TeamsHelper, type: :helper do
     end
 
     context 'team finished' do
-      it 'should return phoned in' do
+      it 'should return finished' do
         team = build_stubbed(
           :team,
           actual_start_time: '18:00',
@@ -228,6 +228,26 @@ RSpec.describe TeamsHelper, type: :helper do
         expect(reason_for_disqualification(team)).to eq('Dropped out')
       end
     end
+
+    context 'team not disqualified' do
+      it 'should return nothing' do
+        expect(reason_for_disqualification(build_stubbed(:team, disqualified: false))).to be_nil
+      end
+    end
+
+    context 'team disqualified before finishing' do
+      it 'should return did not phone in',
+         skip: 'Bug: visited_compulsory_checkpoints? is nil before finishing, so this says "Omitted compulsory"' do
+        team.update!(disqualified: true, actual_start_time: '18:00', forgot_to_phone_in: true)
+        expect(reason_for_disqualification(team)).to eq('Didn\'t phone in')
+      end
+
+      it 'should return disqualified when disqualified by hand while on course',
+         skip: 'Bug: visited_compulsory_checkpoints? is nil before finishing, so this says "Omitted compulsory"' do
+        team.update!(disqualified: true, actual_start_time: '18:00', phone_in_time: '20:30')
+        expect(reason_for_disqualification(team)).to eq('Disqualified')
+      end
+    end
   end
 
   describe 'finished_late' do
@@ -244,7 +264,27 @@ RSpec.describe TeamsHelper, type: :helper do
       end
     end
 
-    context 'when a team finishes on time' do
+    context 'when a team has not finished' do
+      it 'should return false' do
+        team = build_stubbed(:team, actual_start_time: '18:00', phone_in_time: '20:30')
+        expect(finished_late?(team)).to be_falsey
+      end
+    end
+
+    context 'when a team finishes exactly on time' do
+      it 'should return false' do
+        team = build_stubbed(
+          :team,
+          actual_start_time: '18:00',
+          phone_in_time: '20:30',
+          finish_time: '23:00'
+        )
+        team.valid?
+        expect(finished_late?(team)).to eq(false)
+      end
+    end
+
+    context 'when a team finishes 1 minute late' do
       it 'should return false' do
         team = build_stubbed(
           :team,
@@ -270,8 +310,8 @@ RSpec.describe TeamsHelper, type: :helper do
       end
     end
 
-    context 'when a team finishes on 30 minutes' do
-      it 'should return false' do
+    context 'when a team finishes exactly 30 minutes late' do
+      it 'should return true' do
         team = build_stubbed(
           :team,
           actual_start_time: '18:00',
