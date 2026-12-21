@@ -1,4 +1,4 @@
-class Goal < ActiveRecord::Base
+class Goal < ApplicationRecord
   belongs_to :challenge
   belongs_to :checkpoint
 
@@ -21,7 +21,7 @@ class Goal < ActiveRecord::Base
       only_integer: true,
       message: 'must be a non-negative integer'
     },
-    if: 'points_value.present?'
+    if: -> { points_value.present? }
   )
 
   validates_uniqueness_of :start_point,

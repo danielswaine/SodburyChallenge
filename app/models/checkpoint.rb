@@ -1,4 +1,4 @@
-class Checkpoint < ActiveRecord::Base
+class Checkpoint < ApplicationRecord
   has_many :goals
   has_many :challenges, through: :goals
 
@@ -22,7 +22,7 @@ class Checkpoint < ActiveRecord::Base
       only_integer: true,
       message: 'must be a positive integer'
     },
-    if: 'number.present?'
+    if: -> { number.present? }
   )
 
   # Validate grid reference.
@@ -45,6 +45,6 @@ class Checkpoint < ActiveRecord::Base
       too_short: 'is too short',
       too_long: 'is too long'
     },
-    if: 'description.present?'
+    if: -> { description.present? }
   )
 end

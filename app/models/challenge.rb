@@ -1,4 +1,4 @@
-class Challenge < ActiveRecord::Base
+class Challenge < ApplicationRecord
   has_many :goals
   has_many :checkpoints, through: :goals
   has_many :teams, inverse_of: :challenge, dependent: :destroy
@@ -14,7 +14,7 @@ class Challenge < ActiveRecord::Base
       in: TIME_ALLOWED_OPTIONS,
       message: 'must be 5 or 8 hours'
     },
-    if: 'time_allowed.present?'
+    if: -> { time_allowed.present? }
   )
 
   validates_each :bonus_one, :bonus_two, :bonus_three,

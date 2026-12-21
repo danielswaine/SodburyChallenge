@@ -1,4 +1,4 @@
-class Message < ActiveRecord::Base
+class Message < ApplicationRecord
   # Convert from degrees, minutes, seconds to latitude
   def self.convert_to_latitude(latitude, ns)
     converted_latitude = (latitude[0..1].to_f + latitude[2..-1].to_f / 60).round(5)

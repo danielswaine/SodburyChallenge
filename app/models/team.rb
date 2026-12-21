@@ -1,4 +1,4 @@
-class Team < ActiveRecord::Base
+class Team < ApplicationRecord
   belongs_to :challenge, inverse_of: :teams
   has_many :members, inverse_of: :team, dependent: :destroy
   enum group: [:scouts, :explorers, :non_competitive,
