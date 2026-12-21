@@ -1,13 +1,17 @@
 class MessagesController < ApplicationController
   skip_before_action :verify_authenticity_token, if: :valid_token?
 
-  def sms
-    data = params[:Payload].split(' ')
+  PAYLOAD_FIELD_COUNT = 11
 
+  def sms
+    data = params[:Payload].to_s.split(' ')
     formatted_params = create_params_from_webhook_data(data)
 
-    # TODO: Validate data and only create Message if okay
-    Message.create(message_params(formatted_params)) if data.count == 11
+    if formatted_params
+      Message.create(message_params(formatted_params))
+    else
+      Rails.logger.warn("SMS webhook: ignored an unreadable payload (#{data.count} fields)")
+    end
 
     render nothing: true
   end
@@ -19,11 +23,16 @@ class MessagesController < ApplicationController
   end
 
   def create_params_from_webhook_data(data)
+    return unless data.count == PAYLOAD_FIELD_COUNT
+
+    gps_fix_timestamp = parse_gps_fix_timestamp(data[1], data[2])
+    return unless gps_fix_timestamp
+
     ActionController::Parameters.new(
       {
         message: {
           team_number: data[0],
-          gps_fix_timestamp: Message.format_date(data[1], data[2]),
+          gps_fix_timestamp: gps_fix_timestamp,
           latitude: Message.convert_to_latitude(data[3], data[4]).to_s,
           longitude: Message.convert_to_longitude(data[5], data[6]).to_s,
           speed: Message.convert_to_kph(data[7]).to_s,
@@ -34,6 +43,14 @@ class MessagesController < ApplicationController
         }
       }
     )
+  end
+
+  def parse_gps_fix_timestamp(date, time)
+    return unless date =~ /\A\d{6}\z/ && time =~ /\A\d{6}/
+
+    Message.format_date(date, time)
+  rescue ArgumentError # e.g. month 13
+    nil
   end
 
   def message_params(formatted)

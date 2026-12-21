@@ -2,6 +2,21 @@ require 'rails_helper'
 
 RSpec.describe 'Messages SMS webhook', type: :request do
   let(:token) { 'test-token-123' }
+  let(:valid_parts) do
+    [
+      '13',        # team_number
+      '041020',    # date (ddmmyy -> 04-10-20)
+      '123456',    # time (hhmmss)
+      '5123',      # latitude (ddmm)
+      'N',         # N/S
+      '00123',     # longitude (dddmm)
+      'E',         # E/W
+      '10',        # speed (knots)
+      '3.7',       # battery_voltage
+      'G',         # battery_level
+      '25'         # rssi
+    ]
+  end
 
   before do
     # Ensure the controller sees the expected token
@@ -25,21 +40,7 @@ RSpec.describe 'Messages SMS webhook', type: :request do
 
   describe 'POST receive/sms/:token' do
     context 'with valid token and 11-part payload' do
-      let(:parts) do
-        [
-          '13',        # team_number
-          '041020',    # date (ddmmyy -> 04-10-20)
-          '123456',    # time (hhmmss)
-          '5123',      # latitude (ddmm)
-          'N',         # N/S
-          '00123',     # longitude (dddmm)
-          'E',         # E/W
-          '10',        # speed (knots)
-          '3.7',       # battery_voltage
-          'G',         # battery_level
-          '25'         # rssi
-        ]
-      end
+      let(:parts) { valid_parts }
 
       it 'creates a Message and returns success' do
         # spy on create to see parameters
@@ -52,6 +53,7 @@ RSpec.describe 'Messages SMS webhook', type: :request do
         message = Message.order(:id).last
         expect(message.team_number.to_s).to eq '13'
         expect(message.mobile_number).to eq '447700900000'
+        expect(message.gps_fix_timestamp).to eq Time.utc(2020, 10, 4, 12, 34, 56)
         expect(message.latitude).to be_present
         expect(message.longitude).to be_present
         expect(message.speed).to be_present
@@ -61,9 +63,47 @@ RSpec.describe 'Messages SMS webhook', type: :request do
     context 'with valid token but wrong payload length' do
       let(:short_parts) { ['13', '041020', '123456'] }
 
-      it 'does not create a Message',
-         skip: 'Bug: fields are built before the length check, so a short payload raises' do
+      it 'does not create a Message' do
         expect { post_sms(short_parts) }.not_to change(Message, :count)
+        expect(response).to have_http_status(:ok)
+      end
+
+      it 'does not create a Message when there are too many parts' do
+        expect { post_sms(valid_parts + ['extra']) }.not_to change(Message, :count)
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    context 'with valid token but no payload' do
+      it 'does not create a Message' do
+        expect { post "/receive/sms/#{token}", SimUniqueName: '447700900000' }
+          .not_to change(Message, :count)
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    context 'with valid token but an unreadable GPS date or time' do
+      it 'does not create a Message when the date is out of range' do
+        parts = valid_parts.dup
+        parts[1] = '991399' # month 13
+
+        expect { post_sms(parts) }.not_to change(Message, :count)
+        expect(response).to have_http_status(:ok)
+      end
+
+      it 'does not create a Message when the date is not digits' do
+        parts = valid_parts.dup
+        parts[1] = 'abcdef'
+
+        expect { post_sms(parts) }.not_to change(Message, :count)
+        expect(response).to have_http_status(:ok)
+      end
+
+      it 'does not create a Message when the time is not digits' do
+        parts = valid_parts.dup
+        parts[2] = 'abcdef'
+
+        expect { post_sms(parts) }.not_to change(Message, :count)
         expect(response).to have_http_status(:ok)
       end
     end
