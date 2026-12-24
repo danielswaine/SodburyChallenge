@@ -18,17 +18,17 @@ gem 'prawn-table',                '~> 0.2.2'
 gem 'bootstrap-datepicker-rails', '~> 1.4.0'
 gem 'strong_password',            '~> 0.0.5'
 gem 'twilio-ruby',                '~> 5.26.0'
+gem 'pg',                         '~> 0.21.0'   # all environments: dev and test use Postgres too
 
 # ffi 1.17+ requires ruby 3.0+; pin to 1.16.x for ruby 2.6 compatibility
 gem 'ffi', '~> 1.16.0'
 
 group :development, :test do
-  gem 'sqlite3',                  '1.3.9'
   gem 'byebug',                   '3.4.0'
   gem 'spring',                   '1.1.3'
   gem 'rspec-rails',              '~> 3.4'
   gem 'spring-commands-rspec',    '1.0.4'
-  gem 'factory_girl_rails',       '4.7.0'
+  gem 'factory_bot_rails',        '~> 4.8.2'
   gem 'capybara',                 '2.7.1'
   gem 'coveralls', require: false
 end
@@ -44,6 +44,5 @@ end
 
 group :production do
   gem 'unicorn',                  '~> 4.9.0'
-  gem 'pg',                       '0.17.1'
   gem 'rails_12factor',           '0.0.2'
 end
