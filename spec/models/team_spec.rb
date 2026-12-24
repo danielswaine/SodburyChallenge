@@ -215,7 +215,7 @@ RSpec.describe Team, type: :model do
     let(:goals) do
       five_hour_challenge.goals.where(compulsory: false)
                          .map { |g| g.checkpoint.number }
-                         .sample(3).to_s.tr('[]', '')
+                         .first(3).to_s.tr('[]', '')
     end
 
     context 'when visited is empty' do

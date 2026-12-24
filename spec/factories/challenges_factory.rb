@@ -1,10 +1,11 @@
 FactoryBot.define do
   factory :challenge do
-    date Faker::Date.between(2.years.ago, 1.year.ago)
+    # In blocks, so each challenge gets its own date, worked out from the (frozen) clock.
+    date { Faker::Date.between(2.years.ago, 1.year.ago) }
     time_allowed 5
 
     trait(:in_the_future) do
-      date Faker::Date.between(1.month.from_now, 1.year.from_now)
+      date { Faker::Date.between(1.month.from_now, 1.year.from_now) }
     end
 
     trait(:eight_hour) { time_allowed 8 }
