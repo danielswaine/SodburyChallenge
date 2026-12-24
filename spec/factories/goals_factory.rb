@@ -1,4 +1,4 @@
-FactoryGirl.define do
+FactoryBot.define do
   factory :goal do
     points_value 10
 

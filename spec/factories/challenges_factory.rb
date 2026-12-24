@@ -1,4 +1,4 @@
-FactoryGirl.define do
+FactoryBot.define do
   factory :challenge do
     date Faker::Date.between(2.years.ago, 1.year.ago)
     time_allowed 5
