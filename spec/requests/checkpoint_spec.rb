@@ -184,6 +184,21 @@ RSpec.describe Checkpoint, type: :request do
         expect(Checkpoint.count).to eq(0)
         expect_redirect_with_flash(checkpoints_path, success: "Checkpoint \##{old_number} deleted.")
       end
+
+      context 'when the checkpoint is used in a challenge' do
+        before { create(:goal, checkpoint: checkpoint) }
+
+        it 'keeps the checkpoint and its goal' do
+          delete checkpoint_path(checkpoint)
+          expect(Checkpoint.count).to eq(1)
+          expect(Goal.count).to eq(1)
+          expect_redirect_with_flash(
+            checkpoints_path,
+            danger: "Checkpoint \##{checkpoint.number} is used in a challenge, so it can't be deleted. " \
+                    'Remove it from the challenge first.'
+          )
+        end
+      end
     end
   end
 end

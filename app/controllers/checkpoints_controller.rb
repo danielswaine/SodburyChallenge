@@ -52,8 +52,12 @@ class CheckpointsController < ApplicationController
   # DELETE /checkpoints/:number
   def destroy
     old_number = @checkpoint.number
-    @checkpoint.destroy
-    flash[:success] = "Checkpoint \##{old_number} deleted."
+    if @checkpoint.destroy
+      flash[:success] = "Checkpoint \##{old_number} deleted."
+    else
+      flash[:danger] = "Checkpoint \##{old_number} is used in a challenge, so it can't be deleted. " \
+                       'Remove it from the challenge first.'
+    end
     redirect_to checkpoints_url
   end
 

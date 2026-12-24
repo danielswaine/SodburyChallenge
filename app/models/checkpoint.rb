@@ -1,5 +1,7 @@
 class Checkpoint < ApplicationRecord
-  has_many :goals
+  # A checkpoint used in a challenge can't be deleted: its goals hold that
+  # challenge's points and compulsory checkpoints.
+  has_many :goals, dependent: :restrict_with_error
   has_many :challenges, through: :goals
 
   # Use number to construct the URL to this object.

@@ -339,6 +339,11 @@ RSpec.describe Challenge, type: :request do
         expect(Challenge.count).to eq(0)
         expect_redirect_with_flash(challenges_path, success: 'Challenge deleted.')
       end
+
+      it 'destroys its goals' do
+        create_list(:goal, 2, challenge: challenge)
+        expect { delete challenge_path(challenge) }.to change(Goal, :count).from(2).to(0)
+      end
     end
 
     describe 'update' do
@@ -505,16 +510,6 @@ RSpec.describe Challenge, type: :request do
       end
 
       describe 'goals' do
-        it 'leaves out goals whose checkpoint has been deleted' do
-          kept = create(:goal, challenge: challenge)
-          orphaned = create(:goal, challenge: challenge)
-          orphaned.checkpoint.delete
-          get_map_update
-
-          expect(response).to have_http_status(:ok)
-          expect(json['goals'].map { |g| g['number'] }).to eq([kept.checkpoint.number])
-        end
-
         it 'includes checkpoint details and scoring for each goal' do
           goal = create(:goal, :compulsory, challenge: challenge, points_value: 50)
           get_map_update

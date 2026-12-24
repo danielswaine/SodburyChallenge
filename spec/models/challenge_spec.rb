@@ -2,7 +2,7 @@ require 'rails_helper'
 
 RSpec.describe Challenge, type: :model do
   describe 'associations' do
-    it { is_expected.to have_many(:goals) }
+    it { is_expected.to have_many(:goals).dependent(:destroy) }
 
     it { is_expected.to have_many(:checkpoints).through(:goals) }
 
@@ -118,14 +118,6 @@ RSpec.describe Challenge, type: :model do
             }
           ]
         )
-      end
-    end
-
-    context 'with a goal whose checkpoint has been deleted' do
-      it 'leaves that goal out' do
-        challenge = create(:challenge)
-        create(:goal, challenge: challenge).checkpoint.delete
-        expect(Challenge.find_goals_from_same_challenge_date(challenge.date)).to eq([])
       end
     end
 

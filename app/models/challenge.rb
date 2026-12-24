@@ -1,5 +1,5 @@
 class Challenge < ApplicationRecord
-  has_many :goals
+  has_many :goals, dependent: :destroy
   has_many :checkpoints, through: :goals
   has_many :teams, inverse_of: :challenge, dependent: :destroy
 
@@ -41,8 +41,7 @@ class Challenge < ApplicationRecord
   end
 
   def self.find_goals_from_same_challenge_date(date)
-    # Skip goals whose checkpoint has been deleted.
-    goals = where(date: date).map(&:goals).flatten.select(&:checkpoint)
+    goals = where(date: date).map(&:goals).flatten
     goals.group_by(&:checkpoint_id).map do |_group, array|
       {
         number: array.first.checkpoint.number,

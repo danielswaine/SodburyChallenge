@@ -11,7 +11,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 20261120120000) do
+ActiveRecord::Schema.define(version: 20261224120000) do
+
+  # These are extensions that must be enabled in order to support this database
+  enable_extension "plpgsql"
 
   create_table "challenges", force: :cascade do |t|
     t.date     "date"
@@ -34,7 +37,7 @@ ActiveRecord::Schema.define(version: 20261120120000) do
     t.datetime "updated_at",     null: false
   end
 
-  add_index "checkpoints", ["number"], name: "index_checkpoints_on_number", unique: true
+  add_index "checkpoints", ["number"], name: "index_checkpoints_on_number", unique: true, using: :btree
 
   create_table "goals", force: :cascade do |t|
     t.integer  "challenge_id"
@@ -53,7 +56,7 @@ ActiveRecord::Schema.define(version: 20261120120000) do
     t.integer  "team_id"
   end
 
-  add_index "members", ["team_id"], name: "index_members_on_team_id"
+  add_index "members", ["team_id"], name: "index_members_on_team_id", using: :btree
 
   create_table "messages", force: :cascade do |t|
     t.integer  "team_number"
@@ -86,7 +89,7 @@ ActiveRecord::Schema.define(version: 20261120120000) do
     t.boolean  "forgot_to_phone_in", default: false
   end
 
-  add_index "teams", ["challenge_id", "planned_start_time"], name: "index_teams_on_challenge_id_and_planned_start_time", unique: true
+  add_index "teams", ["challenge_id", "planned_start_time"], name: "index_teams_on_challenge_id_and_planned_start_time", unique: true, using: :btree
 
   create_table "users", force: :cascade do |t|
     t.string   "name"
@@ -98,6 +101,10 @@ ActiveRecord::Schema.define(version: 20261120120000) do
     t.boolean  "admin",           default: false
   end
 
-  add_index "users", ["email"], name: "index_users_on_email", unique: true
+  add_index "users", ["email"], name: "index_users_on_email", unique: true, using: :btree
 
+  add_foreign_key "goals", "challenges"
+  add_foreign_key "goals", "checkpoints"
+  add_foreign_key "members", "teams"
+  add_foreign_key "teams", "challenges"
 end
