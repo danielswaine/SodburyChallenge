@@ -6,8 +6,8 @@ gem 'capistrano',                 '~> 3.4.0'
 gem 'faker',                      '1.4.2'
 gem 'will_paginate',              '~> 3.0.7'
 gem 'bootstrap-will_paginate',    '~> 0.0.10'
-gem 'bootstrap-sass',             '3.2.0.4'
-gem 'sass-rails',                 '5.0.2'
+gem 'bootstrap-sass',             '~> 3.4.1'   # 3.4 compiles with SassC; 3.2 needed Ruby Sass
+gem 'sassc-rails',                '~> 2.1'     # Ruby Sass (sass-rails 5) is dead
 gem 'uglifier',                   '2.5.3'
 gem 'jquery-rails',               '4.0.3'
 gem 'turbolinks',                 '2.3.0'

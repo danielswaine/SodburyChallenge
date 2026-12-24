@@ -80,6 +80,11 @@ Rails.application.configure do
   config.active_record.dump_schema_after_migration = false
 
   # config.middleware.use Rack::TwilioWebhookAuthentication, ENV["TWILIO_AUTH_TOKEN"], '/receive/sms'
-  config.middleware.use KoreWebhookAuthentication, ENV["KORE_WEBHOOK_SECRET"], '/receive/sms'
+  # The middleware refuses to start without its secret, so a missing secret is caught at deploy rather than when
+  # the first SMS arrives. Asset tasks boot the app without serving requests, so they skip it.
+  rake_tasks = defined?(Rake.application) ? Rake.application.top_level_tasks : []
+  if KoreWebhookAuthentication.needed_for?(rake_tasks)
+    config.middleware.use KoreWebhookAuthentication, ENV['KORE_WEBHOOK_SECRET'], '/receive/sms'
+  end
 
 end
