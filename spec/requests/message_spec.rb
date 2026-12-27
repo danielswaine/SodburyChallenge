@@ -76,7 +76,7 @@ RSpec.describe 'Messages SMS webhook', type: :request do
 
     context 'with valid token but no payload' do
       it 'does not create a Message' do
-        expect { post "/receive/sms/#{token}", SimUniqueName: '447700900000' }
+        expect { post "/receive/sms/#{token}", params: { SimUniqueName: '447700900000' } }
           .not_to change(Message, :count)
         expect(response).to have_http_status(:ok)
       end

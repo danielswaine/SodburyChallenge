@@ -38,9 +38,10 @@ RSpec.describe Member, type: :request do
     before { sign_in user }
 
     describe 'new' do
-      it 'assigns new member' do
+      it 'shows the new member form' do
         get new_member_path, params: { team: team.id }
-        expect(assigns(:member)).to be_a_new(Member)
+        expect(response).to show_page('New Member')
+        expect(rendered_page).to have_css('form#new_member')
       end
     end
 
@@ -56,7 +57,7 @@ RSpec.describe Member, type: :request do
         it 'does not create a member' do
           post members_path, params: { member: { name: '', team_id: team.id } }
           expect(Member.count).to eq(0)
-          expect(response).to render_template(:new)
+          expect(response).to show_page('New Member')
         end
       end
 
@@ -75,7 +76,7 @@ RSpec.describe Member, type: :request do
         it 'does not update member' do
           patch member_path(member), params: { member: { name: '' } }
           expect(Member.count).to eq(1)
-          expect(response).to render_template(:edit)
+          expect(response).to show_page('Edit Member')
         end
       end
 

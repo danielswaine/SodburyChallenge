@@ -38,9 +38,10 @@ RSpec.describe Goal, type: :request do
     before { sign_in user }
 
     describe 'new' do
-      it 'assigns new goal' do
+      it 'shows the new goal form' do
         get new_goal_path, params: { challenge: goal.challenge.id }
-        expect(assigns(:goal)).to be_a_new(Goal)
+        expect(response).to show_page('New Goal')
+        expect(rendered_page).to have_css('form#new_goal')
       end
     end
 
@@ -49,7 +50,7 @@ RSpec.describe Goal, type: :request do
         it 'does not create a goal' do
           post goals_path, params: { goal: { points_value: '' } }
           expect(Goal.count).to eq(0)
-          expect(response).to render_template(:new)
+          expect(response).to show_page('New Goal')
         end
       end
 
@@ -81,7 +82,7 @@ RSpec.describe Goal, type: :request do
         it 'does not update goal' do
           patch goal_path(goal), params: { goal: { points_value: '' } }
           expect(Goal.count).to eq(1)
-          expect(response).to render_template(:edit)
+          expect(response).to show_page('Edit Goal')
         end
       end
 

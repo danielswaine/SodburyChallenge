@@ -119,16 +119,23 @@ RSpec.describe Challenge, type: :request do
         eight_today     = create(:challenge, :eight_hour, date: Date.today)
 
         get challenges_path
-        expect(assigns(:challenges).to_a).to eq [five_today, eight_today, five_yesterday, eight_yesterday]
+        rows = rendered_page.all('tbody tr').map { |row| row.all('td')[0..1].map { |td| td.text.strip } }
+        expect(rows).to eq(
+          [five_today, eight_today, five_yesterday, eight_yesterday].map do |c|
+            [c.date.strftime('%-d %B %Y'), "#{c.time_allowed} hours"]
+          end
+        )
       end
     end
 
     describe 'show' do
-      it 'assigns @goals' do
+      it "lists the challenge's goals by checkpoint number" do
         g1 = create(:goal, challenge: challenge)
         g2 = create(:goal, challenge: challenge)
+        create(:goal) # another challenge's
         get challenge_path(challenge)
-        expect(assigns(:goals).to_a).to eq [g1, g2]
+        numbers = rendered_page.all('tbody tr').map { |row| row.all('td')[0].text.strip }
+        expect(numbers).to eq([g1, g2].map { |g| g.checkpoint.number.to_s })
       end
 
       context 'when requested as HTML' do
@@ -166,11 +173,6 @@ RSpec.describe Challenge, type: :request do
     end
 
     describe 'clipper' do
-      it 'assigns @challenge' do
-        get clipper_path(challenge, format: :pdf)
-        expect(assigns(:challenge)).to eq(challenge)
-      end
-
       it 'downloads pdf' do
         create(:goal, challenge: challenge)
         get clipper_path(challenge, format: :pdf)
@@ -201,28 +203,6 @@ RSpec.describe Challenge, type: :request do
     end
 
     describe 'master_list' do
-      it 'assigns @goals from all challenges on the date, grouped by checkpoint' do
-        date = Date.today
-        other_day = create(:challenge, date: date - 1.day)
-        create(:goal, challenge: other_day)
-
-        five_hour = create(:challenge, date: date)
-        shared_goal_five_hour = create(:goal, challenge: five_hour)
-        eight_hour = create(:challenge, :eight_hour, date: date)
-        eight_hour_only_goal = create(:goal, challenge: eight_hour)
-        shared_goal_eight_hour = create(
-          :goal, challenge: eight_hour, checkpoint_id: shared_goal_five_hour.checkpoint_id
-        )
-
-        get master_list_path(five_hour, date: date, format: :pdf)
-        expect(assigns(:goals)).to eq(
-          [
-            [shared_goal_five_hour.checkpoint_id, [shared_goal_five_hour, shared_goal_eight_hour]],
-            [eight_hour_only_goal.checkpoint_id, [eight_hour_only_goal]]
-          ]
-        )
-      end
-
       context 'when there are no checkpoints to display' do
         it 'redirects to the challenge saying no checkpoints have been added' do
           get master_list_path(challenge, date: challenge.date, format: :pdf)
@@ -255,12 +235,16 @@ RSpec.describe Challenge, type: :request do
     end
 
     describe 'team_certificates' do
-      it 'assigns @challenges' do
+      it 'makes a certificate for each team on that date' do
         five_today = create(:challenge, date: Date.today)
         eight_today = create(:challenge, :eight_hour, date: Date.today)
-        create(:challenge, date: Date.yesterday)
-        get team_certificates_path(challenge, date: Date.today, format: :pdf)
-        expect(assigns(:challenges).to_a).to eq([five_today, eight_today])
+        yesterday = create(:challenge, date: Date.yesterday)
+        create(:team, challenge: five_today, name: 'Five Hour Team')
+        create(:team, challenge: eight_today, name: 'Eight Hour Team')
+        create(:team, challenge: yesterday, name: 'Yesterday Team')
+        get team_certificates_path(five_today, date: Date.today, format: :pdf)
+        expect(pdf_text).to include('Five Hour Team', 'Eight Hour Team')
+        expect(pdf_text).not_to include('Yesterday Team')
       end
 
       it 'downloads pdf' do
@@ -293,9 +277,10 @@ RSpec.describe Challenge, type: :request do
     end
 
     describe 'new' do
-      it 'assigns new challenge' do
+      it 'shows the new challenge form' do
         get new_challenge_path
-        expect(assigns(:challenge)).to be_a_new(Challenge)
+        expect(response).to show_page('New Challenge')
+        expect(rendered_page).to have_css('form#new_challenge')
       end
     end
 
@@ -304,14 +289,14 @@ RSpec.describe Challenge, type: :request do
         it 'does not create a challenge' do
           post challenges_path, params: { challenge: { date: '' } }
           expect(Challenge.count).to eq(0)
-          expect(response).to render_template(:new)
+          expect(response).to show_page('New Challenge')
         end
 
         ['', '0', '-1', '1.5', 'five', '6', '12'].each do |hours|
           it "does not create a challenge with time allowed #{hours.inspect}" do
             post challenges_path, params: { challenge: { date: Date.today, time_allowed: hours } }
             expect(Challenge.count).to eq(0)
-            expect(response).to render_template(:new)
+            expect(response).to show_page('New Challenge')
             expect(response.body).to have_css('#error_explanation li', text: 'Time allowed')
           end
         end
@@ -356,12 +341,12 @@ RSpec.describe Challenge, type: :request do
       context 'with invalid bonus' do
         before { update_bonus('invalid') }
 
-        it 'assigns @challenge for the re-rendered page' do
-          expect(assigns(:challenge)).to eq(challenge)
+        it 're-renders the form for that challenge' do
+          expect(rendered_page).to have_css("form[action='#{challenge_path(challenge)}']")
         end
 
         it 'does not update challenge' do
-          expect(response).to render_template(:show)
+          expect(response).to show_page("#{challenge.time_allowed} Hour Challenge #{challenge.date.year}")
           expect(flash[:danger]).to eq('Bonus is incorrectly formatted.')
           expect(response.body).to include('Bonus is incorrectly formatted.')
           expect(challenge.reload.bonus_one).not_to eq('invalid')
@@ -440,9 +425,9 @@ RSpec.describe Challenge, type: :request do
     end
 
     describe 'statistics' do
-      it 'assigns @challenge' do
+      it "shows the challenge's statistics page" do
         get statistics_path(challenge)
-        expect(assigns(:challenge)).to eq(challenge)
+        expect(response).to show_page("#{challenge.time_allowed} Hour Challenge #{challenge.date.year} - Statistics")
       end
 
       context 'when no team has visited a checkpoint' do
@@ -605,8 +590,8 @@ RSpec.describe Challenge, type: :request do
         get map_path(challenge)
       end
 
-      it 'assigns @challenge' do
-        expect(assigns(:challenge)).to eq(challenge)
+      it "shows the challenge's tracking page" do
+        expect(response).to show_page("Team Tracking #{challenge.date.year}")
       end
 
       it 'renders the tracking page' do

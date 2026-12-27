@@ -42,17 +42,19 @@ RSpec.describe User, type: :request do
     before { sign_in admin }
 
     describe 'index' do
-      it 'assigns @users' do
-        get edit_user_path(non_admin) # Force use of non_admin in this test
+      it 'lists every user' do
+        non_admin # create it
         get users_path
-        expect(assigns(:users).to_a).to eq([admin, non_admin])
+        names = rendered_page.all('tbody tr').map { |row| row.all('td')[0].text.strip }
+        expect(names).to contain_exactly(admin.name, non_admin.name)
       end
     end
 
     describe 'new' do
-      it 'assigns new user' do
+      it 'shows the new user form' do
         get new_user_path
-        expect(assigns(:user)).to be_a_new(User)
+        expect(response).to show_page('Create a New User')
+        expect(rendered_page).to have_css('form#new_user')
       end
     end
 
@@ -61,7 +63,7 @@ RSpec.describe User, type: :request do
         it 'does not create a user' do
           post users_path, params: { user: { email: '' } }
           expect(User.count).to eq(1)
-          expect(response).to render_template(:new)
+          expect(response).to show_page('Create a New User')
         end
       end
 
@@ -104,7 +106,7 @@ RSpec.describe User, type: :request do
         it 'does not update user' do
           old_email = admin.email
           patch user_path(admin), params: { user: { email: '' } }
-          expect(response).to render_template(:edit)
+          expect(response).to show_page('Manage Your Account')
           expect(admin.email).to eq(old_email)
         end
       end

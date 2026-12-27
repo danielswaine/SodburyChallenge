@@ -98,6 +98,29 @@ RSpec.describe Challenge, type: :model do
     end
   end
 
+  describe '.goals_by_checkpoint' do
+    it 'groups the goals of every challenge on the date by checkpoint' do
+      date = Date.today
+      other_day = create(:challenge, date: date - 1.day)
+      create(:goal, challenge: other_day)
+
+      five_hour = create(:challenge, date: date)
+      shared_goal_five_hour = create(:goal, challenge: five_hour)
+      eight_hour = create(:challenge, :eight_hour, date: date)
+      eight_hour_only_goal = create(:goal, challenge: eight_hour)
+      shared_goal_eight_hour = create(
+        :goal, challenge: eight_hour, checkpoint_id: shared_goal_five_hour.checkpoint_id
+      )
+
+      expect(Challenge.goals_by_checkpoint(date)).to eq(
+        [
+          [shared_goal_five_hour.checkpoint_id, [shared_goal_five_hour, shared_goal_eight_hour]],
+          [eight_hour_only_goal.checkpoint_id, [eight_hour_only_goal]]
+        ]
+      )
+    end
+  end
+
   describe '.find_goals_from_same_challenge_date' do
     context 'with a goal from one challenge' do
       it 'includes the goal data' do

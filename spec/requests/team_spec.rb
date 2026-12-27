@@ -69,11 +69,12 @@ RSpec.describe Team, type: :request do
 
     describe 'index' do
       context 'when requested as HTML' do
-        it 'assigns @challenges' do
-          challenge = create(:challenge)
-          second_challenge = create(:challenge)
+        it 'lists every challenge, newest first' do
+          create(:challenge, date: Date.new(2025, 6, 14))
+          create(:challenge, :eight_hour, date: Date.new(2026, 6, 13))
           get teams_path(format: :html)
-          expect(assigns(:challenges).to_a).to eq([challenge, second_challenge])
+          headings = rendered_page.all('.panel-title').map { |h| h.text.strip }
+          expect(headings).to eq(['8 Hour - 13 June 2026', '5 Hour - 14 June 2025'])
         end
       end
 
@@ -126,7 +127,7 @@ RSpec.describe Team, type: :request do
       context 'with invalid information' do
         it 'does not update times' do
           patch log_team_path(team), params: { team: { actual_start_time: '12:' } }
-          expect(response).to render_template(:log)
+          expect(response).to show_page('Log Actual Times')
           expect(team.actual_start_time).to eq(nil)
         end
       end
@@ -230,7 +231,7 @@ RSpec.describe Team, type: :request do
             finish_time: '23:00'
           )
           patch score_team_path(team), params: { team: { visited: '£$%' } }
-          expect(response).to render_template(:score)
+          expect(response).to show_page('Score Team')
         end
       end
 
@@ -292,9 +293,10 @@ RSpec.describe Team, type: :request do
     end
 
     describe 'new' do
-      it 'assigns new team' do
+      it 'shows the new team form' do
         get new_team_path
-        expect(assigns(:team)).to be_a_new(Team)
+        expect(response).to show_page('New Team')
+        expect(rendered_page).to have_css('form#new_team')
       end
     end
 
@@ -303,7 +305,7 @@ RSpec.describe Team, type: :request do
         it 'does not create a team' do
           post teams_path, params: { team: { planned_start_time: '' } }
           expect(Team.count).to eq(0)
-          expect(response).to render_template(:new)
+          expect(response).to show_page('New Team')
         end
       end
 
@@ -349,7 +351,7 @@ RSpec.describe Team, type: :request do
         it 'does not update team' do
           old_name = team.name
           patch team_path(team), params: { team: { name: '' } }
-          expect(response).to render_template(:edit)
+          expect(response).to show_page('Edit Team')
           expect(team.name).to eq(old_name)
         end
       end
