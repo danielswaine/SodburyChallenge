@@ -1,6 +1,6 @@
 source 'https://rubygems.org'
 
-gem 'rails',                      '~> 5.0.7'
+gem 'rails',                      '~> 5.1.7'
 # Pins so `bundle update rails` doesn't pull in versions this app isn't ready for:
 gem 'sprockets',                  '~> 3.7'    # Sprockets 4 needs app/assets/config/manifest.js
 gem 'nokogiri',                   '~> 1.13.10' # 1.14+ needs Ruby 2.7

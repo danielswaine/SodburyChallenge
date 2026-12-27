@@ -4,7 +4,7 @@
 #
 # It doesn't delete anything: if a row's parent is missing, adding its key fails
 # and the migration stops, so the row can be looked at and dealt with first.
-class AddForeignKeys < ActiveRecord::Migration
+class AddForeignKeys < ActiveRecord::Migration[4.2]
   def change
     add_foreign_key :goals, :challenges
     add_foreign_key :goals, :checkpoints

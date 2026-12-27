@@ -1,4 +1,4 @@
-class DefaultStartToFalse < ActiveRecord::Migration
+class DefaultStartToFalse < ActiveRecord::Migration[4.2]
   def up
     change_column :goals, :start_point, :boolean, default: false
   end

@@ -39,6 +39,10 @@ Rails.application.configure do
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   config.force_ssl = true
 
+  # Apply HSTS to this host only, not its subdomains (which Rails 5.1 includes by default). Browsers
+  # remember HSTS for months, so only turn this on if every subdomain is served over HTTPS.
+  config.ssl_options = { hsts: { subdomains: false } }
+
   # Use the lowest log level to ensure availability of diagnostic information
   # when problems arise.
   config.log_level = :debug

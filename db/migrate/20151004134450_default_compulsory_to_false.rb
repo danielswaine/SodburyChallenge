@@ -1,4 +1,4 @@
-class DefaultCompulsoryToFalse < ActiveRecord::Migration
+class DefaultCompulsoryToFalse < ActiveRecord::Migration[4.2]
   def up
     change_column :goals, :compulsory, :boolean, default: false
   end

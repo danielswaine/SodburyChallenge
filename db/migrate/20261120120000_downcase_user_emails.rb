@@ -1,6 +1,6 @@
 # Users' email addresses are now stored fully lower-cased, so the unique index
 # on users.email also stops addresses that differ only in case.
-class DowncaseUserEmails < ActiveRecord::Migration
+class DowncaseUserEmails < ActiveRecord::Migration[4.2]
   # A bare model, so this migration doesn't depend on User's callbacks or
   # validations as they change over time.
   class MigrationUser < ActiveRecord::Base

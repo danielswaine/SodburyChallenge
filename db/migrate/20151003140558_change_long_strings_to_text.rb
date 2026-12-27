@@ -1,4 +1,4 @@
-class ChangeLongStringsToText < ActiveRecord::Migration
+class ChangeLongStringsToText < ActiveRecord::Migration[4.2]
   def up
     change_table :users do |t|
       t.change :email, :text
