@@ -94,7 +94,7 @@ RSpec.describe Team, type: :model do
 
     context 'when given a new group' do
       it do
-        is_expected.to define_enum_for(:group).with(groups)
+        is_expected.to define_enum_for(:group).with_values(groups)
       end
 
       it { is_expected.to validate_presence_of(:group) }

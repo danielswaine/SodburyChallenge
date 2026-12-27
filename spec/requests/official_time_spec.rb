@@ -4,7 +4,7 @@ RSpec.describe OfficialTimeController, type: :request do
   describe 'index' do
     it 'responds with JSON' do
       get time_path
-      expect(response.content_type).to eq('application/json')
+      expect(response.media_type).to eq('application/json')
     end
 
     it 'returns a time object' do

@@ -56,11 +56,11 @@ end
 # expect(response).to be_pdf – served as a PDF, and the body really is one.
 RSpec::Matchers.define :be_pdf do
   match do |response|
-    response.content_type == 'application/pdf' && response.body.start_with?('%PDF')
+    response.media_type == 'application/pdf' && response.body.start_with?('%PDF')
   end
 
   failure_message do |response|
-    "expected a PDF, got #{response.content_type} starting #{response.body[0, 20].inspect}"
+    "expected a PDF, got #{response.media_type} starting #{response.body[0, 20].inspect}"
   end
 end
 

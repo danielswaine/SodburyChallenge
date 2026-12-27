@@ -486,7 +486,7 @@ RSpec.describe Challenge, type: :request do
 
       it 'renders json' do
         get_map_update
-        expect(response.content_type).to eq('application/json')
+        expect(response.media_type).to eq('application/json')
       end
 
       it 'returns empty goals and locations when there is no data' do

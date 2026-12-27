@@ -1,6 +1,6 @@
 source 'https://rubygems.org'
 
-gem 'rails',                      '~> 5.2.8'
+gem 'rails',                      '~> 6.0.6'
 # Pins so `bundle update rails` doesn't pull in versions this app isn't ready for:
 gem 'sprockets',                  '~> 3.7'    # Sprockets 4 needs app/assets/config/manifest.js
 gem 'nokogiri',                   '~> 1.13.10' # 1.14+ needs Ruby 2.7
@@ -13,7 +13,7 @@ gem 'bootstrap-sass',             '~> 3.4.1'   # 3.4 compiles with SassC; 3.2 ne
 gem 'sassc-rails',                '~> 2.1'     # Ruby Sass (sass-rails 5) is dead
 gem 'uglifier',                   '2.5.3'
 gem 'jquery-rails',               '~> 4.3'
-gem 'turbolinks',                 '~> 2.5.3'  # last Turbolinks Classic; 2.3 needs coffee-rails < 5
+gem 'turbolinks',                 '~> 2.5.3'  # last Turbolinks Classic
 gem 'sdoc',                       '0.4.0', group: :doc
 gem 'prawn_rails',                '~> 0.0.11'
 gem 'prawn-table',                '~> 0.2.2'
@@ -28,7 +28,7 @@ gem 'ffi', '~> 1.16.0'
 group :development, :test do
   gem 'byebug',                   '3.4.0'
   gem 'spring',                   '~> 2.0'
-  gem 'rspec-rails',              '~> 3.4'
+  gem 'rspec-rails',              '~> 4.1'
   gem 'spring-commands-rspec',    '1.0.4'
   gem 'factory_bot_rails',        '~> 4.8.2'
   gem 'capybara',                 '2.7.1'
@@ -36,12 +36,12 @@ group :development, :test do
 end
 
 group :development do
-  gem 'web-console',              '~> 3.5'
+  gem 'web-console',              '~> 4.0'
 end
 
 group :test do
   gem 'database_cleaner'
-  gem 'shoulda-matchers', '~> 3.1'
+  gem 'shoulda-matchers', '~> 4.5'
   gem 'pdf-inspector', '~> 1.3', require: 'pdf/inspector' # reads the text of PDF responses
 end
 
