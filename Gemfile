@@ -42,7 +42,7 @@ end
 group :test do
   gem 'database_cleaner'
   gem 'shoulda-matchers', '~> 3.1'
-  gem 'rails-controller-testing', '~> 1.0' # `assigns` and `assert_template` moved out of Rails 5
+  gem 'pdf-inspector', '~> 1.3', require: 'pdf/inspector' # reads the text of PDF responses
 end
 
 group :production do
