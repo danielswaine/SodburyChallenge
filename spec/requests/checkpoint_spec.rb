@@ -72,7 +72,7 @@ RSpec.describe Checkpoint, type: :request do
       context 'when requested as a PDF' do
         context 'when there are no checkpoints to display' do
           it 'redirects to checkpoints saying no checkpoints have been added' do
-            get checkpoints_path, format: :pdf
+            get checkpoints_path(format: :pdf)
             expect_redirect_with_flash(checkpoints_path, danger: 'No checkpoints added.')
           end
         end
@@ -80,7 +80,7 @@ RSpec.describe Checkpoint, type: :request do
         context 'when there are checkpoints to display' do
           it 'downloads pdf' do
             create(:checkpoint)
-            get checkpoints_path, format: :pdf
+            get checkpoints_path(format: :pdf)
             expect(response).to be_pdf
           end
         end
@@ -121,7 +121,7 @@ RSpec.describe Checkpoint, type: :request do
     describe 'create' do
       context 'with invalid information' do
         it 'does not create a checkpoint' do
-          post checkpoints_path, { checkpoint: { description: '' } }
+          post checkpoints_path, params: { checkpoint: { description: '' } }
           expect(Checkpoint.count).to eq(0)
           expect(response).to render_template(:new)
         end
@@ -130,7 +130,7 @@ RSpec.describe Checkpoint, type: :request do
       context 'with valid information' do
         it 'creates a checkpoint' do
           next_number = checkpoint.number + 1
-          post checkpoints_path, { checkpoint: {
+          post checkpoints_path, params: { checkpoint: {
             number: next_number,
             grid_reference: '2345-6780',
             description: 'This is a description.'
@@ -156,7 +156,7 @@ RSpec.describe Checkpoint, type: :request do
       context 'with invalid information' do
         it 'does not update checkpoint' do
           old_description = checkpoint.description
-          patch checkpoint_path(checkpoint), { checkpoint: { description: '' } }
+          patch checkpoint_path(checkpoint), params: { checkpoint: { description: '' } }
           expect(response).to render_template(:edit)
           expect(checkpoint.description).to eq(old_description)
         end
@@ -164,7 +164,7 @@ RSpec.describe Checkpoint, type: :request do
 
       context 'with valid information' do
         it 'updates checkpoint' do
-          patch checkpoint_path(checkpoint), { checkpoint: {
+          patch checkpoint_path(checkpoint), params: { checkpoint: {
             description: 'On fence'
           } }
           expect(Checkpoint.count).to eq(1)

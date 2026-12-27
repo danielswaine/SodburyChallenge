@@ -59,7 +59,7 @@ RSpec.describe User, type: :request do
     describe 'create' do
       context 'with invalid information' do
         it 'does not create a user' do
-          post users_path, { user: { email: '' } }
+          post users_path, params: { user: { email: '' } }
           expect(User.count).to eq(1)
           expect(response).to render_template(:new)
         end
@@ -67,7 +67,7 @@ RSpec.describe User, type: :request do
 
       context 'with valid information' do
         it 'creates a user' do
-          post users_path, { user: {
+          post users_path, params: { user: {
             name: 'John Doe',
             email: 'john@doe.com',
             password: '!@£qsi7vjsdkjf2h@!£!%!12',
@@ -103,7 +103,7 @@ RSpec.describe User, type: :request do
       context 'with invalid information' do
         it 'does not update user' do
           old_email = admin.email
-          patch user_path(admin), { user: { email: '' } }
+          patch user_path(admin), params: { user: { email: '' } }
           expect(response).to render_template(:edit)
           expect(admin.email).to eq(old_email)
         end
@@ -111,7 +111,7 @@ RSpec.describe User, type: :request do
 
       context 'with valid information' do
         it 'updates user' do
-          patch user_path(admin), { user: { name: 'John Jones' } }
+          patch user_path(admin), params: { user: { name: 'John Jones' } }
           expect(User.count).to eq(1)
           expect_redirect_with_flash(users_path, success: 'Account details updated.')
           expect(response.body).to include('John Jones')
@@ -121,7 +121,7 @@ RSpec.describe User, type: :request do
       context 'when updating another user\'s account' do
         it 'is not allowed' do
           original_name = non_admin.name
-          patch user_path(non_admin), { user: { name: 'Test' } }
+          patch user_path(non_admin), params: { user: { name: 'Test' } }
           expect_redirect_with_flash(users_url, danger: 'You can only edit your own account.')
           expect(response.body).to include(original_name)
         end

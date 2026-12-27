@@ -1,17 +1,19 @@
 source 'https://rubygems.org'
 
-gem 'rails',                      '4.2.11.3'  # includes BigDecimal.new fix for Ruby 2.6
+gem 'rails',                      '~> 5.0.7'
+# Pins so `bundle update rails` doesn't pull in versions this app isn't ready for:
+gem 'sprockets',                  '~> 3.7'    # Sprockets 4 needs app/assets/config/manifest.js
+gem 'nokogiri',                   '~> 1.13.10' # 1.14+ needs Ruby 2.7
 gem 'bcrypt',                     '3.1.12' #'3.1.7'
 gem 'capistrano',                 '~> 3.4.0'
 gem 'faker',                      '1.4.2'
-gem 'will_paginate',              '~> 3.0.7'
+gem 'will_paginate',              '~> 3.1'
 gem 'bootstrap-will_paginate',    '~> 0.0.10'
 gem 'bootstrap-sass',             '~> 3.4.1'   # 3.4 compiles with SassC; 3.2 needed Ruby Sass
 gem 'sassc-rails',                '~> 2.1'     # Ruby Sass (sass-rails 5) is dead
 gem 'uglifier',                   '2.5.3'
-gem 'jquery-rails',               '4.0.3'
-gem 'turbolinks',                 '2.3.0'
-gem 'jbuilder',                   '2.2.3'
+gem 'jquery-rails',               '~> 4.3'
+gem 'turbolinks',                 '~> 2.5.3'  # last Turbolinks Classic; 2.3 needs coffee-rails < 5
 gem 'sdoc',                       '0.4.0', group: :doc
 gem 'prawn_rails',                '~> 0.0.11'
 gem 'prawn-table',                '~> 0.2.2'
@@ -25,7 +27,7 @@ gem 'ffi', '~> 1.16.0'
 
 group :development, :test do
   gem 'byebug',                   '3.4.0'
-  gem 'spring',                   '1.1.3'
+  gem 'spring',                   '~> 2.0'
   gem 'rspec-rails',              '~> 3.4'
   gem 'spring-commands-rspec',    '1.0.4'
   gem 'factory_bot_rails',        '~> 4.8.2'
@@ -34,15 +36,15 @@ group :development, :test do
 end
 
 group :development do
-  gem 'web-console',              '2.0.0.beta3'
+  gem 'web-console',              '~> 3.5'
 end
 
 group :test do
   gem 'database_cleaner'
   gem 'shoulda-matchers', '~> 3.1'
+  gem 'rails-controller-testing', '~> 1.0' # `assigns` and `assert_template` moved out of Rails 5
 end
 
 group :production do
   gem 'unicorn',                  '~> 4.9.0'
-  gem 'rails_12factor',           '0.0.2'
 end

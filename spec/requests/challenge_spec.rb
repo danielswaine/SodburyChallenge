@@ -14,12 +14,12 @@ RSpec.describe Challenge, type: :request do
 
     describe 'show' do
       context 'when requested as HTML' do
-        subject { get challenge_path(challenge), format: :html }
+        subject { get challenge_path(challenge, format: :html) }
         it_behaves_like 'a page requiring login'
       end
 
       context 'when requested as a PDF' do
-        subject { get challenge_path(challenge), format: :pdf }
+        subject { get challenge_path(challenge, format: :pdf) }
         it_behaves_like 'a page requiring login'
       end
     end
@@ -49,7 +49,7 @@ RSpec.describe Challenge, type: :request do
       it_behaves_like 'a page requiring login'
 
       it 'responds 401 to background (XHR) requests instead of redirecting' do
-        xhr :get, map_update_path(challenge)
+        get map_update_path(challenge), xhr: true
         expect(response).to have_http_status(:unauthorized)
       end
     end
@@ -80,7 +80,7 @@ RSpec.describe Challenge, type: :request do
     end
 
     describe 'create' do
-      subject { post challenges_path, challenge: { date: Date.today, time_allowed: 5 } }
+      subject { post challenges_path, params: { challenge: { date: Date.today, time_allowed: 5 } } }
       it_behaves_like 'a page requiring login'
 
       it 'does not create a challenge' do
@@ -89,7 +89,7 @@ RSpec.describe Challenge, type: :request do
     end
 
     describe 'update' do
-      subject { patch challenge_path(challenge), challenge: { time_allowed: 8 } }
+      subject { patch challenge_path(challenge), params: { challenge: { time_allowed: 8 } } }
       it_behaves_like 'a page requiring login'
 
       it 'does not update the challenge' do
@@ -143,7 +143,7 @@ RSpec.describe Challenge, type: :request do
       context 'when requested as a PDF' do
         context 'when there are no checkpoints to display' do
           it 'redirects to the challenge saying no checkpoints have been added' do
-            get challenge_path(challenge), format: :pdf
+            get challenge_path(challenge, format: :pdf)
             expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
           end
         end
@@ -151,7 +151,7 @@ RSpec.describe Challenge, type: :request do
         context 'when there are checkpoints to display' do
           it 'downloads pdf' do
             create(:goal, challenge: challenge)
-            get challenge_path(challenge), format: :pdf
+            get challenge_path(challenge, format: :pdf)
             expect(response).to be_pdf
           end
         end
@@ -167,19 +167,19 @@ RSpec.describe Challenge, type: :request do
 
     describe 'clipper' do
       it 'assigns @challenge' do
-        get clipper_path(challenge), format: :pdf
+        get clipper_path(challenge, format: :pdf)
         expect(assigns(:challenge)).to eq(challenge)
       end
 
       it 'downloads pdf' do
         create(:goal, challenge: challenge)
-        get clipper_path(challenge), format: :pdf
+        get clipper_path(challenge, format: :pdf)
         expect(response).to be_pdf
       end
 
       context 'with no goals or start points' do
         it 'redirects to the challenge saying no checkpoints have been added' do
-          get clipper_path(challenge), format: :pdf
+          get clipper_path(challenge, format: :pdf)
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
         end
       end
@@ -187,7 +187,7 @@ RSpec.describe Challenge, type: :request do
       context 'with only start points' do
         it 'redirects to the challenge saying no checkpoints have been added' do
           create(:goal, :start_point, challenge: challenge)
-          get clipper_path(challenge), format: :pdf
+          get clipper_path(challenge, format: :pdf)
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
         end
       end
@@ -214,7 +214,7 @@ RSpec.describe Challenge, type: :request do
           :goal, challenge: eight_hour, checkpoint_id: shared_goal_five_hour.checkpoint_id
         )
 
-        get master_list_path(five_hour, date: date), format: :pdf
+        get master_list_path(five_hour, date: date, format: :pdf)
         expect(assigns(:goals)).to eq(
           [
             [shared_goal_five_hour.checkpoint_id, [shared_goal_five_hour, shared_goal_eight_hour]],
@@ -225,7 +225,7 @@ RSpec.describe Challenge, type: :request do
 
       context 'when there are no checkpoints to display' do
         it 'redirects to the challenge saying no checkpoints have been added' do
-          get master_list_path(challenge, date: challenge.date), format: :pdf
+          get master_list_path(challenge, date: challenge.date, format: :pdf)
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
         end
       end
@@ -233,7 +233,7 @@ RSpec.describe Challenge, type: :request do
       context 'when there are checkpoints to display' do
         it 'downloads pdf' do
           create(:goal, challenge: challenge)
-          get master_list_path(challenge, date: challenge.date), format: :pdf
+          get master_list_path(challenge, date: challenge.date, format: :pdf)
           expect(response).to be_pdf
         end
       end
@@ -241,7 +241,7 @@ RSpec.describe Challenge, type: :request do
       context 'without a date' do
         it 'redirects to the challenge saying no checkpoints have been added' do
           create(:goal, challenge: challenge)
-          get master_list_path(challenge), format: :pdf
+          get master_list_path(challenge, format: :pdf)
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
         end
       end
@@ -259,19 +259,19 @@ RSpec.describe Challenge, type: :request do
         five_today = create(:challenge, date: Date.today)
         eight_today = create(:challenge, :eight_hour, date: Date.today)
         create(:challenge, date: Date.yesterday)
-        get team_certificates_path(challenge, date: Date.today), format: :pdf
+        get team_certificates_path(challenge, date: Date.today, format: :pdf)
         expect(assigns(:challenges).to_a).to eq([five_today, eight_today])
       end
 
       it 'downloads pdf' do
         create(:team, challenge: challenge)
-        get team_certificates_path(challenge, date: challenge.date), format: :pdf
+        get team_certificates_path(challenge, date: challenge.date, format: :pdf)
         expect(response).to be_pdf
       end
 
       context 'when there are no teams to display' do
         it 'redirects to the challenge saying no teams have been added' do
-          get team_certificates_path(challenge, date: challenge.date), format: :pdf
+          get team_certificates_path(challenge, date: challenge.date, format: :pdf)
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No teams added.')
         end
       end
@@ -279,7 +279,7 @@ RSpec.describe Challenge, type: :request do
       context 'without a date' do
         it 'redirects to the challenge saying no teams have been added' do
           create(:team, challenge: challenge)
-          get team_certificates_path(challenge), format: :pdf
+          get team_certificates_path(challenge, format: :pdf)
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No teams added.')
         end
       end
@@ -302,14 +302,14 @@ RSpec.describe Challenge, type: :request do
     describe 'create' do
       context 'with invalid information' do
         it 'does not create a challenge' do
-          post challenges_path, { challenge: { date: '' } }
+          post challenges_path, params: { challenge: { date: '' } }
           expect(Challenge.count).to eq(0)
           expect(response).to render_template(:new)
         end
 
         ['', '0', '-1', '1.5', 'five', '6', '12'].each do |hours|
           it "does not create a challenge with time allowed #{hours.inspect}" do
-            post challenges_path, { challenge: { date: Date.today, time_allowed: hours } }
+            post challenges_path, params: { challenge: { date: Date.today, time_allowed: hours } }
             expect(Challenge.count).to eq(0)
             expect(response).to render_template(:new)
             expect(response.body).to have_css('#error_explanation li', text: 'Time allowed')
@@ -319,7 +319,7 @@ RSpec.describe Challenge, type: :request do
 
       context 'with valid information' do
         it 'creates a challenge' do
-          post challenges_path, { challenge: {
+          post challenges_path, params: { challenge: {
             date: Date.today,
             time_allowed: 5
           } }
@@ -350,7 +350,7 @@ RSpec.describe Challenge, type: :request do
       let(:bonus) { '{ visit: 22, value: 15 }' }
 
       def update_bonus(value)
-        patch challenge_path(challenge), challenge: { bonus_one: value }
+        patch challenge_path(challenge), params: { challenge: { bonus_one: value } }
       end
 
       context 'with invalid bonus' do

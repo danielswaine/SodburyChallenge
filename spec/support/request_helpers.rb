@@ -2,7 +2,7 @@
 module RequestHelpers
   # Logs a user in through the login form.
   def sign_in(user)
-    post login_path, session: { email: user.email, password: user.password }
+    post login_path, params: { session: { email: user.email, password: user.password } }
   end
 
   # Asserts the response redirects to +path+, follows the redirect and checks

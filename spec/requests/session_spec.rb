@@ -5,7 +5,7 @@ RSpec.describe SessionsController, type: :request do
   let(:team) { create(:team) }
 
   def log_in_with(email, password)
-    post login_path, session: { email: email, password: password }
+    post login_path, params: { session: { email: email, password: password } }
   end
 
   describe 'new' do

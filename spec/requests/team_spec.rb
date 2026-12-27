@@ -72,7 +72,7 @@ RSpec.describe Team, type: :request do
         it 'assigns @challenges' do
           challenge = create(:challenge)
           second_challenge = create(:challenge)
-          get teams_path, format: :html
+          get teams_path(format: :html)
           expect(assigns(:challenges).to_a).to eq([challenge, second_challenge])
         end
       end
@@ -80,13 +80,13 @@ RSpec.describe Team, type: :request do
       context 'when requested as a PDF' do
         it 'downloads pdf' do
           create(:team, challenge: challenge)
-          get teams_path(date: challenge.date), format: :pdf
+          get teams_path(date: challenge.date, format: :pdf)
           expect(response).to be_pdf
         end
 
         context 'when there are no teams on that date' do
           it 'redirects to teams saying no teams have been added' do
-            get teams_path(date: challenge.date), format: :pdf
+            get teams_path(date: challenge.date, format: :pdf)
             expect_redirect_with_flash(teams_path, danger: 'No teams added.')
           end
         end
@@ -96,13 +96,13 @@ RSpec.describe Team, type: :request do
     describe 'public_times' do
       it 'downloads pdf' do
         create(:team, challenge: challenge)
-        get public_times_path(date: challenge.date), format: :pdf
+        get public_times_path(date: challenge.date, format: :pdf)
         expect(response).to be_pdf
       end
 
       context 'when there are no teams on that date' do
         it 'redirects to teams saying no teams have been added' do
-          get public_times_path(date: challenge.date), format: :pdf
+          get public_times_path(date: challenge.date, format: :pdf)
           expect_redirect_with_flash(teams_path, danger: 'No teams added.')
         end
       end
@@ -125,7 +125,7 @@ RSpec.describe Team, type: :request do
     describe 'update_times' do
       context 'with invalid information' do
         it 'does not update times' do
-          patch log_team_path(team), { team: { actual_start_time: '12:' } }
+          patch log_team_path(team), params: { team: { actual_start_time: '12:' } }
           expect(response).to render_template(:log)
           expect(team.actual_start_time).to eq(nil)
         end
@@ -133,7 +133,7 @@ RSpec.describe Team, type: :request do
 
       context 'with valid information' do
         it 'updates times' do
-          patch log_team_path(team), { team: { actual_start_time: '18:05' } }
+          patch log_team_path(team), params: { team: { actual_start_time: '18:05' } }
           expect_redirect_with_flash(root_path, success: 'Team times saved.')
         end
       end
@@ -217,7 +217,7 @@ RSpec.describe Team, type: :request do
             phone_in_time: '20:00',
             finish_time: '23:00'
           )
-          patch score_team_path(team), { team: { visited: '1, 2, 3' } }
+          patch score_team_path(team), params: { team: { visited: '1, 2, 3' } }
           expect_redirect_with_flash(teams_path, success: 'Team score saved.')
         end
       end
@@ -229,14 +229,14 @@ RSpec.describe Team, type: :request do
             phone_in_time: '20:00',
             finish_time: '23:00'
           )
-          patch score_team_path(team), { team: { visited: '£$%' } }
+          patch score_team_path(team), params: { team: { visited: '£$%' } }
           expect(response).to render_template(:score)
         end
       end
 
       context 'when actual start time has not been entered' do
         it 'does not allow team to be scored' do
-          patch score_team_path(team), { team: { visited: '1, 2, 3' } }
+          patch score_team_path(team), params: { team: { visited: '1, 2, 3' } }
           expect_redirect_with_flash(
             log_team_path(team),
             danger: 'Please submit team start time before scoring.'
@@ -247,7 +247,7 @@ RSpec.describe Team, type: :request do
       context 'when phone in time has not been entered' do
         it 'does not allow team to be scored' do
           team.update(actual_start_time: '18:00')
-          patch score_team_path(team), { team: { visited: '1, 2, 3' } }
+          patch score_team_path(team), params: { team: { visited: '1, 2, 3' } }
           expect_redirect_with_flash(
             log_team_path(team),
             danger: 'Please submit phone in time (or mark as forgotten) before scoring.'
@@ -262,7 +262,7 @@ RSpec.describe Team, type: :request do
             forgot_to_phone_in: true,
             finish_time: '23:00'
           )
-          patch score_team_path(team), { team: { visted: '1, 2, 3' } }
+          patch score_team_path(team), params: { team: { visted: '1, 2, 3' } }
           expect_redirect_with_flash(teams_path, success: 'Team score saved.')
         end
       end
@@ -270,7 +270,7 @@ RSpec.describe Team, type: :request do
       context 'when finish time has not been entered' do
         it 'does not allow team to be scored' do
           team.update(actual_start_time: '18:00', phone_in_time: '20:30')
-          patch score_team_path(team), { team: { visited: '1, 2, 3' } }
+          patch score_team_path(team), params: { team: { visited: '1, 2, 3' } }
           expect_redirect_with_flash(
             log_team_path(team),
             danger: 'Please submit finish time (or mark as dropped out) before scoring.'
@@ -285,7 +285,7 @@ RSpec.describe Team, type: :request do
             phone_in_time: '20:30',
             dropped_out: true,
           )
-          patch score_team_path(team), { team: { visited: '1, 2, 3' } }
+          patch score_team_path(team), params: { team: { visited: '1, 2, 3' } }
           expect_redirect_with_flash(teams_path, success: 'Team score saved.')
         end
       end
@@ -301,7 +301,7 @@ RSpec.describe Team, type: :request do
     describe 'create' do
       context 'with invalid information' do
         it 'does not create a team' do
-          post teams_path, { team: { planned_start_time: '' } }
+          post teams_path, params: { team: { planned_start_time: '' } }
           expect(Team.count).to eq(0)
           expect(response).to render_template(:new)
         end
@@ -309,7 +309,7 @@ RSpec.describe Team, type: :request do
 
       context 'with valid information' do
         it 'creates a team' do
-          post teams_path, { team: {
+          post teams_path, params: { team: {
             challenge_id: challenge.id,
             name: 'Test Team Name',
             group: :scouts,
@@ -331,13 +331,13 @@ RSpec.describe Team, type: :request do
       context 'when requested as PDF certificates' do
         it 'downloads pdf' do
           create(:member, team: team)
-          get edit_team_path(team), format: :pdf
+          get edit_team_path(team, format: :pdf)
           expect(response).to be_pdf
         end
 
         context 'when the team has no members' do
           it 'redirects to the team saying no members have been added' do
-            get edit_team_path(team), format: :pdf
+            get edit_team_path(team, format: :pdf)
             expect_redirect_with_flash(edit_team_path(team), danger: 'No members added.')
           end
         end
@@ -348,7 +348,7 @@ RSpec.describe Team, type: :request do
       context 'with invalid information' do
         it 'does not update team' do
           old_name = team.name
-          patch team_path(team), { team: { name: '' } }
+          patch team_path(team), params: { team: { name: '' } }
           expect(response).to render_template(:edit)
           expect(team.name).to eq(old_name)
         end
@@ -356,7 +356,7 @@ RSpec.describe Team, type: :request do
 
       context 'with valid information' do
         it 'updates team' do
-          patch team_path(team), { team: { name: 'New Team Name' } }
+          patch team_path(team), params: { team: { name: 'New Team Name' } }
           expect(Team.count).to eq(1)
           expect_redirect_with_flash(teams_path, success: 'Team updated successfully.')
           expect(response.body).to include('New Team Name')

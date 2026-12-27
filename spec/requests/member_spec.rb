@@ -39,7 +39,7 @@ RSpec.describe Member, type: :request do
 
     describe 'new' do
       it 'assigns new member' do
-        get new_member_path, { team: team.id }
+        get new_member_path, params: { team: team.id }
         expect(assigns(:member)).to be_a_new(Member)
       end
     end
@@ -54,7 +54,7 @@ RSpec.describe Member, type: :request do
     describe 'create' do
       context 'with invalid information' do
         it 'does not create a member' do
-          post members_path, { member: { name: '', team_id: team.id } }
+          post members_path, params: { member: { name: '', team_id: team.id } }
           expect(Member.count).to eq(0)
           expect(response).to render_template(:new)
         end
@@ -62,7 +62,7 @@ RSpec.describe Member, type: :request do
 
       context 'with valid information' do
         it 'creates a member' do
-          post members_path, { member: { name: 'John Doe', team_id: team.id } }
+          post members_path, params: { member: { name: 'John Doe', team_id: team.id } }
           expect(Member.count).to eq(1)
           expect_redirect_with_flash(edit_team_path(team), success: 'Member added.')
           expect(response.body).to include('John Doe')
@@ -73,7 +73,7 @@ RSpec.describe Member, type: :request do
     describe 'update' do
       context 'with invalid information' do
         it 'does not update member' do
-          patch member_path(member), { member: { name: '' } }
+          patch member_path(member), params: { member: { name: '' } }
           expect(Member.count).to eq(1)
           expect(response).to render_template(:edit)
         end
@@ -81,7 +81,7 @@ RSpec.describe Member, type: :request do
 
       context 'with valid information' do
         it 'updates member' do
-          patch member_path(member), { member: { name: 'New Name' } }
+          patch member_path(member), params: { member: { name: 'New Name' } }
           expect(Member.count).to eq(1)
           expect_redirect_with_flash(edit_team_path(team), success: 'Member updated.')
           expect(response.body).to include('New Name')
