@@ -1,7 +1,8 @@
 source 'https://rubygems.org'
 
-gem 'rails',                      '~> 6.1.7'
+gem 'rails',                      '~> 7.0.10'
 # Pins so `bundle update rails` doesn't pull in versions this app isn't ready for:
+gem 'sprockets-rails',            '~> 3.5'    # Rails 7 no longer installs it itself
 gem 'sprockets',                  '~> 3.7'    # Sprockets 4 needs app/assets/config/manifest.js
 gem 'nokogiri',                   '~> 1.13.10' # 1.14+ needs Ruby 2.7
 gem 'bcrypt',                     '3.1.12' #'3.1.7'
@@ -26,9 +27,7 @@ gem 'ffi', '~> 1.16.0'
 
 group :development, :test do
   gem 'byebug',                   '~> 11.1'
-  gem 'spring',                   '~> 2.0'
-  gem 'rspec-rails',              '~> 4.1'
-  gem 'spring-commands-rspec',    '1.0.4'
+  gem 'rspec-rails',              '~> 6.1'
   gem 'factory_bot_rails',        '~> 4.8.2'
   gem 'capybara',                 '2.7.1'
   gem 'coveralls', require: false
@@ -40,7 +39,7 @@ end
 
 group :test do
   gem 'database_cleaner'
-  gem 'shoulda-matchers', '~> 4.5'
+  gem 'shoulda-matchers', '~> 5.3'
   gem 'pdf-inspector', '~> 1.3', require: 'pdf/inspector' # reads the text of PDF responses
 end
 
