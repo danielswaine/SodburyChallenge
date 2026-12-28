@@ -119,6 +119,14 @@ RSpec.describe Challenge, type: :model do
         ]
       )
     end
+
+    it 'lists the 5-hour goal first when the 8-hour challenge was created first' do
+      checkpoint = create(:checkpoint)
+      eight_hour_goal = create(:goal, checkpoint: checkpoint, challenge: create(:challenge, :eight_hour, date: Date.today))
+      five_hour_goal = create(:goal, checkpoint: checkpoint, challenge: create(:challenge, date: Date.today))
+
+      expect(Challenge.goals_by_checkpoint(Date.today)).to eq([[checkpoint.id, [five_hour_goal, eight_hour_goal]]])
+    end
   end
 
   describe '.find_goals_from_same_challenge_date' do
@@ -198,6 +206,17 @@ RSpec.describe Challenge, type: :model do
             }
           ]
         )
+      end
+    end
+
+    context 'when the 8-hour challenge was created first' do
+      it 'lists the 5-hour points first' do
+        checkpoint = create(:checkpoint)
+        create(:goal, checkpoint: checkpoint, challenge: create(:challenge, :eight_hour, date: Date.today))
+        create(:goal, checkpoint: checkpoint, challenge: create(:challenge, date: Date.today))
+
+        goals = Challenge.find_goals_from_same_challenge_date(Date.today)
+        expect(goals.first[:points_value].map { |points| points[:time_allowed] }).to eq([5, 8])
       end
     end
 

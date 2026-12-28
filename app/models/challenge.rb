@@ -40,14 +40,17 @@ class Challenge < ApplicationRecord
     self.bonus_five = prettify(bonus_five) unless bonus_five.to_s.empty?
   end
 
+  # The challenges on +date+, shortest first.
+  scope :on_date, ->(date) { where(date: date).order(:time_allowed, :id) }
+
   # Goals from every challenge on +date+, grouped by checkpoint:
   # [[checkpoint_id, [goal, ...]], ...] in checkpoint id order.
   def self.goals_by_checkpoint(date)
-    where(date: date).map(&:goals).flatten.group_by(&:checkpoint_id).sort
+    on_date(date).map(&:goals).flatten.group_by(&:checkpoint_id).sort
   end
 
   def self.find_goals_from_same_challenge_date(date)
-    goals = where(date: date).map(&:goals).flatten
+    goals = on_date(date).map(&:goals).flatten
     goals.group_by(&:checkpoint_id).map do |_group, array|
       {
         number: array.first.checkpoint.number,
