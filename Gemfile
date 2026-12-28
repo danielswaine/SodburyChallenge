@@ -1,12 +1,12 @@
 source 'https://rubygems.org'
 
-gem 'rails',                      '~> 6.0.6'
+gem 'rails',                      '~> 6.1.7'
 # Pins so `bundle update rails` doesn't pull in versions this app isn't ready for:
 gem 'sprockets',                  '~> 3.7'    # Sprockets 4 needs app/assets/config/manifest.js
 gem 'nokogiri',                   '~> 1.13.10' # 1.14+ needs Ruby 2.7
 gem 'bcrypt',                     '3.1.12' #'3.1.7'
 gem 'capistrano',                 '~> 3.4.0'
-gem 'faker',                      '1.4.2'
+gem 'faker',                      '~> 2.22.0'
 gem 'will_paginate',              '~> 3.1'
 gem 'bootstrap-will_paginate',    '~> 0.0.10'
 gem 'bootstrap-sass',             '~> 3.4.1'   # 3.4 compiles with SassC; 3.2 needed Ruby Sass
@@ -20,7 +20,7 @@ gem 'prawn-table',                '~> 0.2.2'
 gem 'bootstrap-datepicker-rails', '~> 1.4.0'
 gem 'strong_password',            '~> 0.0.5'
 gem 'twilio-ruby',                '~> 5.26.0'
-gem 'pg',                         '~> 0.21.0'   # all environments: dev and test use Postgres too
+gem 'pg',                         '~> 1.5.9'    # all environments: dev and test use Postgres too (1.6 needs Ruby 2.7)
 
 # ffi 1.17+ requires ruby 3.0+; pin to 1.16.x for ruby 2.6 compatibility
 gem 'ffi', '~> 1.16.0'
