@@ -22,11 +22,11 @@ gem 'strong_password',            '~> 0.0.5'
 gem 'twilio-ruby',                '~> 5.26.0'
 gem 'pg',                         '~> 1.5.9'    # all environments: dev and test use Postgres too (1.6 needs Ruby 2.7)
 
-# ffi 1.17+ requires ruby 3.0+; pin to 1.16.x for ruby 2.6 compatibility
+# ffi 1.17+ requires ruby 3.0+; pin to 1.16.x until then
 gem 'ffi', '~> 1.16.0'
 
 group :development, :test do
-  gem 'byebug',                   '3.4.0'
+  gem 'byebug',                   '~> 11.1'
   gem 'spring',                   '~> 2.0'
   gem 'rspec-rails',              '~> 4.1'
   gem 'spring-commands-rspec',    '1.0.4'
