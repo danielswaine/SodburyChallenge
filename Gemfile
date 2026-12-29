@@ -4,7 +4,7 @@ gem 'rails',                      '~> 7.2.4'
 # Pins so `bundle update rails` doesn't pull in versions this app isn't ready for:
 gem 'sprockets-rails',            '~> 3.5'    # Rails 7 no longer installs it itself
 gem 'sprockets',                  '~> 3.7'    # Sprockets 4 needs app/assets/config/manifest.js
-gem 'nokogiri',                   '~> 1.18.10' # 1.19+ needs Ruby 3.2
+gem 'nokogiri',                   '~> 1.18.10'
 gem 'bcrypt',                     '3.1.12' #'3.1.7'
 gem 'capistrano',                 '~> 3.4.0'
 gem 'faker',                      '~> 2.22.0'
@@ -16,19 +16,17 @@ gem 'uglifier',                   '2.5.3'
 gem 'jquery-rails',               '~> 4.3'
 gem 'prawn_rails',                '~> 0.0.11'
 gem 'prawn-table',                '~> 0.2.2'
-gem 'matrix',                     '~> 0.4.2'    # prawn needs it, and Ruby 3.1 no longer includes it
+gem 'matrix',                     '~> 0.4.2'    # prawn needs it, and Ruby 3.1+ no longer includes it
 gem 'bootstrap-datepicker-rails', '~> 1.4.0'
 gem 'strong_password',            '~> 0.0.5'
 gem 'twilio-ruby',                '~> 5.26.0'
 gem 'pg',                         '~> 1.5.9'    # all environments: dev and test use Postgres too
 
-# ffi 1.17+ requires ruby 3.0+, so this pin can go now
-gem 'ffi', '~> 1.16.0'
-
 group :development, :test do
   gem 'byebug',                   '~> 11.1'
   gem 'rspec-rails',              '~> 8.0'
   gem 'factory_bot_rails',        '~> 4.8.2'
+  gem 'observer',                 '~> 0.1.2'    # factory_bot 4 needs it, and Ruby 3.4 no longer includes it
   gem 'capybara',                 '2.7.1'
 end
 
