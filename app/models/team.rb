@@ -13,12 +13,13 @@ class Team < ActiveRecord::Base
   before_save do
     self.name = name.titleize
 
+    # The score sheet submits '' for no visits. Until then visited is nil.
     if visited
-      # self.visited = eval("[#{visited}]").uniq.sort.to_s.tr('[]', '')
       self.visited = visited.split(',').map(&:to_i).uniq.sort.to_s.tr('[]', '')
+      self.score = calculate_score
+    elsif visited_changed?
+      self.score = nil
     end
-
-    self.score = calculate_score unless visited.to_s.empty?
   end
 
   validates :name, presence: true
@@ -70,9 +71,20 @@ class Team < ActiveRecord::Base
     end
   end
 
+  def dropped_out_before_start?
+    dropped_out? && actual_start_time.blank?
+  end
+
   private
 
   def calculate_score
+    return if visited.empty? && !dropped_out?
+
+    if dropped_out_before_start?
+      disqualify
+      return 0
+    end
+
     total_points = 30 # All teams start with 30 points.
 
     # Points from visiting checkpoints

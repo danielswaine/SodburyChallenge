@@ -396,6 +396,22 @@ RSpec.describe Team, type: :model do
       end
     end
 
+    context 'when a team drops out without visiting any checkpoints' do
+      it 'keeps the score unset until the score sheet is submitted' do
+        team.update!(dropped_out: true)
+        expect(team.reload.score).to be_nil
+      end
+
+      it 'still awards the phone-in bonus if the team started and phoned in' do
+        team.update!(
+          actual_start_time: '18:00', phone_in_time: '20:30',
+          dropped_out: true, visited: ''
+        )
+        expect(team.reload.score).to eq(30)
+        expect(team).to be_disqualified
+      end
+    end
+
     context 'when the team drops out' do
       it 'disqualifies team' do
         team.update!(
@@ -543,11 +559,12 @@ RSpec.describe Team, type: :model do
     end
 
     context 'when visited is cleared after scoring' do
-      it 'clears the score',
-         skip: 'Bug: the score is only worked out when visited is present, so the old score stays' do
-        score_team(visited: compulsory + goals)
-        team.update!(visited: '')
-        expect(team.reload.score).to be_nil
+      ['', nil].each do |value|
+        it "clears the score when visited is set to #{value.inspect}" do
+          score_team(visited: compulsory + goals)
+          team.update!(visited: value)
+          expect(team.reload.score).to be_nil
+        end
       end
     end
   end

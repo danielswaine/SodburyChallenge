@@ -128,6 +128,8 @@ class TeamsController < ApplicationController
   end
 
   def team_times_saved?
+    return if @team.dropped_out_before_start?
+
     if @team.actual_start_time.to_s.empty?
       flash[:danger] = 'Please submit team start time before scoring.'
       redirect_to log_team_path(@team)
