@@ -1,5 +1,4 @@
 <% provide(:title, "Team Tracking #{@challenge.date.year}") %>
-<%= content_for(:body_attributes) do %> data-no-turbolink <% end %>
 
 <% if logged_in? %>
  <script async src="https://maps.googleapis.com/maps/api/js?key=<%= ENV["GOOGLE_MAPS_APIKEY"] %>&loading=async&callback=initMap"></script>

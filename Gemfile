@@ -14,7 +14,6 @@ gem 'bootstrap-sass',             '~> 3.4.1'   # 3.4 compiles with SassC; 3.2 ne
 gem 'sassc-rails',                '~> 2.1'     # Ruby Sass (sass-rails 5) is dead
 gem 'uglifier',                   '2.5.3'
 gem 'jquery-rails',               '~> 4.3'
-gem 'turbolinks',                 '~> 2.5.3'  # last Turbolinks Classic
 gem 'prawn_rails',                '~> 0.0.11'
 gem 'prawn-table',                '~> 0.2.2'
 gem 'bootstrap-datepicker-rails', '~> 1.4.0'
