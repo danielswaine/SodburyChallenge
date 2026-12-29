@@ -1,6 +1,6 @@
 source 'https://rubygems.org'
 
-gem 'rails',                      '~> 8.0.5'
+gem 'rails',                      '~> 8.1.4'
 # Pins so `bundle update rails` doesn't pull in versions this app isn't ready for:
 gem 'sprockets-rails',            '~> 3.5'    # Rails 7 no longer installs it itself
 gem 'sprockets',                  '~> 3.7'    # Sprockets 4 needs app/assets/config/manifest.js
