@@ -1,3 +1,4 @@
+require 'active_support' # must come before any other part of Active Support
 require 'active_support/testing/time_helpers'
 
 # This file is automatically required before every test run.
@@ -28,6 +29,10 @@ RSpec.configure do |config|
 
   # Enforce the use of the new expectation syntax.
   config.disable_monkey_patching!
+
+  # Tag an example or group with `focus: true` (or use fit/fdescribe) to run
+  # only those; with none tagged, everything runs.
+  config.filter_run_when_matching :focus
 
   # Be more verbose when running a single spec file.
   config.default_formatter = 'doc' if config.files_to_run.one?

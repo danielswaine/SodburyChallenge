@@ -1,10 +1,10 @@
 source 'https://rubygems.org'
 
-gem 'rails',                      '~> 7.0.10'
+gem 'rails',                      '~> 7.1.6'
 # Pins so `bundle update rails` doesn't pull in versions this app isn't ready for:
 gem 'sprockets-rails',            '~> 3.5'    # Rails 7 no longer installs it itself
 gem 'sprockets',                  '~> 3.7'    # Sprockets 4 needs app/assets/config/manifest.js
-gem 'nokogiri',                   '~> 1.13.10'
+gem 'nokogiri',                   '~> 1.18.10' # 1.19+ needs Ruby 3.2
 gem 'bcrypt',                     '3.1.12' #'3.1.7'
 gem 'capistrano',                 '~> 3.4.0'
 gem 'faker',                      '~> 2.22.0'
@@ -35,12 +35,12 @@ end
 
 group :development do
   gem 'puma',                     '~> 6.6'      # the server for `rails s`; Ruby 3 no longer includes WEBrick
-  gem 'web-console',              '~> 4.0'
+  gem 'web-console',              '~> 4.2'
 end
 
 group :test do
-  gem 'database_cleaner'
-  gem 'shoulda-matchers', '~> 5.3'
+  gem 'database_cleaner', '~> 2.1'
+  gem 'shoulda-matchers', '~> 6.4'
   gem 'pdf-inspector', '~> 1.3', require: 'pdf/inspector' # reads the text of PDF responses
 end
 
