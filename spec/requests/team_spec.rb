@@ -222,6 +222,22 @@ RSpec.describe Team, type: :request do
         end
       end
 
+      context 'when the team dropped out before starting' do
+        it 'allows a blank score sheet and lets the organiser publish the results' do
+          patch log_team_path(team), { team: { dropped_out: '1', actual_start_time: '' } }
+          get score_team_path(team)
+          expect(response.body).to include('Score Team')
+
+          patch score_team_path(team), { team: { visited: '', disqualified: '0' } }
+          expect_redirect_with_flash(teams_path, success: 'Team score saved.')
+          expect(team.reload.score).to eq(0)
+          expect(team).to be_disqualified
+
+          patch publish_path(team.challenge)
+          expect(team.challenge.reload.published).to be true
+        end
+      end
+
       context 'with invalid information' do
         it 'does not allow team to be scored' do
           team.update(
