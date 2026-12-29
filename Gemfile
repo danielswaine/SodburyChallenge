@@ -1,6 +1,6 @@
 source 'https://rubygems.org'
 
-gem 'rails',                      '~> 7.1.6'
+gem 'rails',                      '~> 7.2.4'
 # Pins so `bundle update rails` doesn't pull in versions this app isn't ready for:
 gem 'sprockets-rails',            '~> 3.5'    # Rails 7 no longer installs it itself
 gem 'sprockets',                  '~> 3.7'    # Sprockets 4 needs app/assets/config/manifest.js
@@ -27,10 +27,9 @@ gem 'ffi', '~> 1.16.0'
 
 group :development, :test do
   gem 'byebug',                   '~> 11.1'
-  gem 'rspec-rails',              '~> 6.1'
+  gem 'rspec-rails',              '~> 8.0'
   gem 'factory_bot_rails',        '~> 4.8.2'
   gem 'capybara',                 '2.7.1'
-  gem 'coveralls', require: false
 end
 
 group :development do
@@ -39,6 +38,7 @@ group :development do
 end
 
 group :test do
+  gem 'simplecov', '~> 0.22', require: false # started in spec/rails_helper.rb
   gem 'database_cleaner', '~> 2.1'
   gem 'shoulda-matchers', '~> 6.4'
   gem 'pdf-inspector', '~> 1.3', require: 'pdf/inspector' # reads the text of PDF responses
