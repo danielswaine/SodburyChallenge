@@ -7,3 +7,4 @@
 /public/assets/*
 /spec/persistence.log
 /tmp
+/.env
