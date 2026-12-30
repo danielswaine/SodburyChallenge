@@ -43,6 +43,11 @@ RSpec.describe Member, type: :request do
         expect(response).to show_page('New Member')
         expect(rendered_page).to have_css('form#new_member')
       end
+
+      it 'sends you to choose a team if none is given' do
+        get new_member_path
+        expect_redirect_with_flash(teams_path, danger: 'Please choose a team first.')
+      end
     end
 
     describe 'edit' do
@@ -58,6 +63,12 @@ RSpec.describe Member, type: :request do
           post members_path, params: { member: { name: '', team_id: team.id } }
           expect(Member.count).to eq(0)
           expect(response).to show_page('New Member')
+        end
+
+        it 'sends you to choose a team if none is given' do
+          post members_path, params: { member: { name: 'John Doe' } }
+          expect(Member.count).to eq(0)
+          expect_redirect_with_flash(teams_path, danger: 'Please choose a team first.')
         end
       end
 

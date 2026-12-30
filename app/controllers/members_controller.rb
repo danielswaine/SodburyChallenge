@@ -1,9 +1,10 @@
 class MembersController < ApplicationController
   before_action :user_logged_in?
+  before_action :find_team, only: [:new, :create]
   before_action :set_member, only: [:edit, :update, :destroy]
 
   def new
-    @member = Member.new
+    @member = @team.members.build
   end
 
   def edit; end
@@ -34,6 +35,15 @@ class MembersController < ApplicationController
   end
 
   private
+
+  # The Add Member button gives the team as `team`, and the form as `member[team_id]`.
+  def find_team
+    @team = Team.find_by(id: params[:team] || params.dig(:member, :team_id))
+    return if @team
+
+    flash[:danger] = 'Please choose a team first.'
+    redirect_to teams_path
+  end
 
   def set_member
     @member = Member.find(params[:id])
