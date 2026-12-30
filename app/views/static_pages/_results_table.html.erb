@@ -137,9 +137,10 @@
                   </tr>
                 <% end %>
                 <% disqualified_teams.order(:score).reverse.each do |team| %>
+                  <% reason = reason_for_disqualification(team) %>
                   <tr>
                     <td>&nbsp;&ndash;</td>
-                    <td><%= team.name %> (Disqualified: <%= reason_for_disqualification(team) %>)</td>
+                    <td><%= team.name %> (Disqualified<%= ": #{reason}" unless reason == 'Disqualified' %>)</td>
                     <td><%= team.score %></td>
                   </tr>
                 <% end %>

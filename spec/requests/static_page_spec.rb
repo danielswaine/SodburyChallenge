@@ -114,8 +114,16 @@ RSpec.describe StaticPagesController, type: :request do
           expect(ranked).not_to include('Zeta Scouts')
           non_competitive = names_in(tables[3])
           expect(non_competitive.first).to eq('Epsilon Team (N/C)')
-          expect(non_competitive.last).to start_with('Zeta Scouts (Disqualified')
+          expect(non_competitive.last).to eq('Zeta Scouts (Disqualified)')
         end
+      end
+
+      it 'gives the reason a team was disqualified' do
+        challenge = create(:challenge, :published, date: Date.today)
+        create(:team, challenge: challenge, name: 'Late Scouts', visited: '0', actual_start_time: '18:00',
+                      phone_in_time: '20:30', finish_time: '23:30')
+        get results_path
+        expect(rendered_page).to have_css('td', text: 'Late Scouts (Disqualified: Finished late)')
       end
 
       it 'only contains the current year\'s challenges' do

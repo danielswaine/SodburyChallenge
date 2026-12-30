@@ -48,7 +48,11 @@ class TeamsController < ApplicationController
   # PATCH /teams/:id/log
   def update_times
     if @team.update(team_params)
-      flash[:success] = 'Team times saved.'
+      if @team.visited.present? && @team.score.nil?
+        flash[:warning] = "#{@team.name} has no score until its start, phone in and finish times are complete."
+      else
+        flash[:success] = 'Team times saved.'
+      end
       redirect_to root_path
     else
       render 'log'
@@ -61,7 +65,11 @@ class TeamsController < ApplicationController
   # PATCH /teams/:id/score
   def update_score
     if @team.update(team_params)
-      flash[:success] = 'Team score saved.'
+      if @team.score
+        flash[:success] = 'Team score saved.'
+      else
+        flash[:warning] = "#{@team.name} still needs scoring. Enter its checkpoints, or 0 if it didn't visit any."
+      end
       redirect_to teams_path
     else
       render 'score'
