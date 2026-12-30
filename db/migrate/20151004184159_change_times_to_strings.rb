@@ -1,4 +1,4 @@
-class ChangeTimesToStrings < ActiveRecord::Migration
+class ChangeTimesToStrings < ActiveRecord::Migration[4.2]
   def change
     change_table :teams do |t|
       t.change :nominal_start_time, :string

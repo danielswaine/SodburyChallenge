@@ -1,12 +1,16 @@
 ENV['RAILS_ENV'] ||= 'test'
 
-require 'coveralls'
-Coveralls.wear!('rails')
+# Test Coverage Report (report found in coverage/index.html)
+require 'simplecov'
+SimpleCov.start 'rails'
 
 require File.expand_path('../../config/environment', __FILE__)
 
-# Prevent database truncation if the environment is production.
-abort('Rails is running in production mode!') if Rails.env.production?
+# The specs empty the database they run against, so refuse to run in any other
+# environment (e.g. through the `web` service, which is development).
+unless Rails.env.test?
+  abort("Specs must run with RAILS_ENV=test (got #{Rails.env}). Use `docker compose run --rm test`.")
+end
 
 # Don't add additional requires here. Put them in dedicated files in
 # `spec/support` instead.

@@ -9,7 +9,7 @@ RSpec.describe Checkpoint, type: :model do
   end
 
   describe 'associations' do
-    it { is_expected.to have_many(:goals) }
+    it { is_expected.to have_many(:goals).dependent(:restrict_with_error) }
 
     it { is_expected.to have_many(:challenges).through(:goals) }
   end

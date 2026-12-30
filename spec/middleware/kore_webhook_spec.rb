@@ -51,6 +51,21 @@ RSpec.describe KoreWebhookAuthentication do
     [status, response_body.join]
   end
 
+  describe '.needed_for?' do
+    it 'returns true when not running a rake task (the app server)' do
+      expect(described_class.needed_for?([])).to eq(true)
+    end
+
+    it 'returns true for other rake tasks' do
+      expect(described_class.needed_for?(%w[db:migrate])).to eq(true)
+    end
+
+    it 'returns false for asset tasks' do
+      expect(described_class.needed_for?(%w[assets:precompile])).to eq(false)
+      expect(described_class.needed_for?(%w[assets:clobber])).to eq(false)
+    end
+  end
+
   describe '.new' do
     it 'refuses to start without a secret' do
       expect { described_class.new(app, nil, '/receive/sms') }

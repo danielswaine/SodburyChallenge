@@ -2,7 +2,7 @@
 # also submit scores and add and remove other users.
 #
 # TODO: Rename :email table column to :email_address.
-class User < ActiveRecord::Base
+class User < ApplicationRecord
   # A plain name@domain address (emails are lower-cased before validation).
   # The name is dot-separated runs of the usual characters; the domain is two
   # or more dot-separated labels that don't start or end with a hyphen. No
@@ -38,7 +38,7 @@ class User < ActiveRecord::Base
       too_short: 'is too short',
       too_long: 'is too long'
     },
-    if: 'name.present?'
+    if: -> { name.present? }
   )
 
   # Validate email address.
@@ -54,7 +54,7 @@ class User < ActiveRecord::Base
     :email,
     length: { maximum: 254, too_long: 'is too long' },
     format: { with: EMAIL_FORMAT, message: "doesn't appear to be valid" },
-    if: 'email.present?'
+    if: -> { email.present? }
   )
 
   # Validate password.
@@ -63,7 +63,7 @@ class User < ActiveRecord::Base
     presence: true,
     # HACK: `has_secure_password` implements presence validation for nil and
     #   empty passwords, but *not* for non-empty blanks like ' '.
-    unless: 'password.nil? || password.empty?'
+    unless: -> { password.nil? || password.empty? }
   )
   validates(
     :password,
@@ -72,6 +72,6 @@ class User < ActiveRecord::Base
       use_dictionary: true, # Check against common passwords.
       message: 'is not strong enough'
     },
-    if: 'password.present?'
+    if: -> { password.present? }
   )
 end

@@ -84,8 +84,8 @@ ActiveRecord::Base.transaction do
   # and an 8-hour challenge.
   (-2..1).each do |years_from_now|
     date = Faker::Date.between(
-      Date.new(Date.current.year + years_from_now, 5, 1),
-      Date.new(Date.current.year + years_from_now, 9, 30)
+      from: Date.new(Date.current.year + years_from_now, 5, 1),
+      to: Date.new(Date.current.year + years_from_now, 9, 30)
     )
 
     # Team numbers run on across the day's challenges (1-20, 21-40), as the map

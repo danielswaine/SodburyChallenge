@@ -5,13 +5,13 @@ RSpec.describe SessionsController, type: :request do
   let(:team) { create(:team) }
 
   def log_in_with(email, password)
-    post login_path, session: { email: email, password: password }
+    post login_path, params: { session: { email: email, password: password } }
   end
 
   describe 'new' do
     it 'renders the login page' do
       get login_path
-      expect(response).to render_template(:new)
+      expect(response).to show_page('Log In')
       expect(response.body).to include('Log In')
     end
   end
@@ -50,7 +50,7 @@ RSpec.describe SessionsController, type: :request do
       end
 
       it 're-renders the login page with an error' do
-        expect(response).to render_template(:new)
+        expect(response).to show_page('Log In')
         expect(response.body).to include('Incorrect email address or password.')
       end
 
@@ -64,7 +64,7 @@ RSpec.describe SessionsController, type: :request do
       it 're-renders the login page with an error' do
         log_in_with('nobody@example.com', 'any password at all')
         expect(session[:user_id]).to be_nil
-        expect(response).to render_template(:new)
+        expect(response).to show_page('Log In')
         expect(response.body).to include('Incorrect email address or password.')
       end
     end
@@ -72,7 +72,7 @@ RSpec.describe SessionsController, type: :request do
     context 'without any login details' do
       it 're-renders the login page with an error' do
         post login_path
-        expect(response).to render_template(:new)
+        expect(response).to show_page('Log In')
         expect(response.body).to include('Incorrect email address or password.')
       end
     end

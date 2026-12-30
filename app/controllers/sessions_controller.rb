@@ -4,7 +4,8 @@ class SessionsController < ApplicationController
   end
 
   def create
-    details = params[:session].is_a?(Hash) ? params[:session] : {}
+    # Rails 5 params are ActionController::Parameters, not a Hash.
+    details = params[:session].is_a?(ActionController::Parameters) ? params[:session] : {}
     user = User.find_by(email: details[:email].to_s.strip.downcase)
     if user && user.authenticate(details[:password].to_s)
       log_in user

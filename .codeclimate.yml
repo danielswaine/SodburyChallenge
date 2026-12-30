@@ -4,8 +4,6 @@ engines:
     enabled: true
   bundler-audit:
     enabled: true
-  coffeelint:
-    enabled: true
   duplication:
     enabled: true
     config:
@@ -29,7 +27,6 @@ ratings:
     - Gemfile.lock
     - Rakefile
     - config.ru
-    - "**.coffee"
     - "**.js"
     - "**.prawn"
     - "**.rb"

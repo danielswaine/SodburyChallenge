@@ -6,6 +6,12 @@ require 'digest'
 # and sends the hex digest in the Kore-Signature header. Other requests are
 # passed straight through.
 class KoreWebhookAuthentication
+  # Rake tasks that boot the app but never serve a request, so they don't need
+  # the webhook secret (e.g. `assets:precompile` while building or deploying).
+  def self.needed_for?(rake_tasks)
+    rake_tasks.none? { |task| task.start_with?('assets:') }
+  end
+
   def initialize(app, webhook_secret, path)
     if webhook_secret.to_s.empty?
       raise ArgumentError, 'KORE webhook secret is missing (set KORE_WEBHOOK_SECRET)'

@@ -36,11 +36,7 @@ class ChallengesController < ApplicationController
   end
 
   def master_list
-    @goals = Challenge.where(date: params[:date])
-                      .map(&:goals)
-                      .flatten
-                      .group_by(&:checkpoint_id)
-                      .sort
+    @goals = Challenge.goals_by_checkpoint(params[:date])
     respond_to do |format|
       format.pdf do # master_list.pdf.prawn
         if @goals.empty?

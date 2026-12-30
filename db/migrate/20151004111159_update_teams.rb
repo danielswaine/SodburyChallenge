@@ -1,4 +1,4 @@
-class UpdateTeams < ActiveRecord::Migration
+class UpdateTeams < ActiveRecord::Migration[4.2]
   def change
     change_table :teams do |t|
       t.remove_belongs_to :route

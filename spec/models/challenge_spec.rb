@@ -2,7 +2,7 @@ require 'rails_helper'
 
 RSpec.describe Challenge, type: :model do
   describe 'associations' do
-    it { is_expected.to have_many(:goals) }
+    it { is_expected.to have_many(:goals).dependent(:destroy) }
 
     it { is_expected.to have_many(:checkpoints).through(:goals) }
 
@@ -98,6 +98,37 @@ RSpec.describe Challenge, type: :model do
     end
   end
 
+  describe '.goals_by_checkpoint' do
+    it 'groups the goals of every challenge on the date by checkpoint' do
+      date = Date.today
+      other_day = create(:challenge, date: date - 1.day)
+      create(:goal, challenge: other_day)
+
+      five_hour = create(:challenge, date: date)
+      shared_goal_five_hour = create(:goal, challenge: five_hour)
+      eight_hour = create(:challenge, :eight_hour, date: date)
+      eight_hour_only_goal = create(:goal, challenge: eight_hour)
+      shared_goal_eight_hour = create(
+        :goal, challenge: eight_hour, checkpoint_id: shared_goal_five_hour.checkpoint_id
+      )
+
+      expect(Challenge.goals_by_checkpoint(date)).to eq(
+        [
+          [shared_goal_five_hour.checkpoint_id, [shared_goal_five_hour, shared_goal_eight_hour]],
+          [eight_hour_only_goal.checkpoint_id, [eight_hour_only_goal]]
+        ]
+      )
+    end
+
+    it 'lists the 5-hour goal first when the 8-hour challenge was created first' do
+      checkpoint = create(:checkpoint)
+      eight_hour_goal = create(:goal, checkpoint: checkpoint, challenge: create(:challenge, :eight_hour, date: Date.today))
+      five_hour_goal = create(:goal, checkpoint: checkpoint, challenge: create(:challenge, date: Date.today))
+
+      expect(Challenge.goals_by_checkpoint(Date.today)).to eq([[checkpoint.id, [five_hour_goal, eight_hour_goal]]])
+    end
+  end
+
   describe '.find_goals_from_same_challenge_date' do
     context 'with a goal from one challenge' do
       it 'includes the goal data' do
@@ -118,14 +149,6 @@ RSpec.describe Challenge, type: :model do
             }
           ]
         )
-      end
-    end
-
-    context 'with a goal whose checkpoint has been deleted' do
-      it 'leaves that goal out' do
-        challenge = create(:challenge)
-        create(:goal, challenge: challenge).checkpoint.delete
-        expect(Challenge.find_goals_from_same_challenge_date(challenge.date)).to eq([])
       end
     end
 
@@ -183,6 +206,17 @@ RSpec.describe Challenge, type: :model do
             }
           ]
         )
+      end
+    end
+
+    context 'when the 8-hour challenge was created first' do
+      it 'lists the 5-hour points first' do
+        checkpoint = create(:checkpoint)
+        create(:goal, checkpoint: checkpoint, challenge: create(:challenge, :eight_hour, date: Date.today))
+        create(:goal, checkpoint: checkpoint, challenge: create(:challenge, date: Date.today))
+
+        goals = Challenge.find_goals_from_same_challenge_date(Date.today)
+        expect(goals.first[:points_value].map { |points| points[:time_allowed] }).to eq([5, 8])
       end
     end
 

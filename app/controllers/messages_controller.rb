@@ -13,7 +13,7 @@ class MessagesController < ApplicationController
       Rails.logger.warn("SMS webhook: ignored an unreadable payload (#{data.count} fields)")
     end
 
-    render nothing: true
+    head :ok
   end
 
   private

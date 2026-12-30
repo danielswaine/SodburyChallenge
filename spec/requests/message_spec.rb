@@ -35,7 +35,7 @@ RSpec.describe 'Messages SMS webhook', type: :request do
     }
     # body = URI.encode_www_form(params_hash)
 
-    post "/receive/sms/#{token}", params_hash
+    post "/receive/sms/#{token}", params: params_hash
   end
 
   describe 'POST receive/sms/:token' do
@@ -76,7 +76,7 @@ RSpec.describe 'Messages SMS webhook', type: :request do
 
     context 'with valid token but no payload' do
       it 'does not create a Message' do
-        expect { post "/receive/sms/#{token}", SimUniqueName: '447700900000' }
+        expect { post "/receive/sms/#{token}", params: { SimUniqueName: '447700900000' } }
           .not_to change(Message, :count)
         expect(response).to have_http_status(:ok)
       end
@@ -111,7 +111,7 @@ RSpec.describe 'Messages SMS webhook', type: :request do
     context 'with invalid token' do
       it 'is rejected with 403 and creates nothing',
          skip: 'Bug: the token only skips CSRF; wrong tokens are not rejected' do
-        post "/receive/sms/wrong-token", { Payload: 'a b c d e f g h i j k' }
+        post "/receive/sms/wrong-token", params: { Payload: 'a b c d e f g h i j k' }
         expect(response).to have_http_status(:forbidden)
         expect(Message.count).to eq 0
       end

@@ -1,4 +1,4 @@
-FactoryGirl.define do
+FactoryBot.define do
   factory :checkpoint do
     sequence(:number) { |n| n }
     sequence(:grid_reference) do

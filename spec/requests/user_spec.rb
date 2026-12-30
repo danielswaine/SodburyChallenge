@@ -42,32 +42,34 @@ RSpec.describe User, type: :request do
     before { sign_in admin }
 
     describe 'index' do
-      it 'assigns @users' do
-        get edit_user_path(non_admin) # Force use of non_admin in this test
+      it 'lists every user' do
+        non_admin # create it
         get users_path
-        expect(assigns(:users).to_a).to eq([admin, non_admin])
+        names = rendered_page.all('tbody tr').map { |row| row.all('td')[0].text.strip }
+        expect(names).to contain_exactly(admin.name, non_admin.name)
       end
     end
 
     describe 'new' do
-      it 'assigns new user' do
+      it 'shows the new user form' do
         get new_user_path
-        expect(assigns(:user)).to be_a_new(User)
+        expect(response).to show_page('Create a New User')
+        expect(rendered_page).to have_css('form#new_user')
       end
     end
 
     describe 'create' do
       context 'with invalid information' do
         it 'does not create a user' do
-          post users_path, { user: { email: '' } }
+          post users_path, params: { user: { email: '' } }
           expect(User.count).to eq(1)
-          expect(response).to render_template(:new)
+          expect(response).to show_page('Create a New User')
         end
       end
 
       context 'with valid information' do
         it 'creates a user' do
-          post users_path, { user: {
+          post users_path, params: { user: {
             name: 'John Doe',
             email: 'john@doe.com',
             password: '!@£qsi7vjsdkjf2h@!£!%!12',
@@ -103,15 +105,15 @@ RSpec.describe User, type: :request do
       context 'with invalid information' do
         it 'does not update user' do
           old_email = admin.email
-          patch user_path(admin), { user: { email: '' } }
-          expect(response).to render_template(:edit)
+          patch user_path(admin), params: { user: { email: '' } }
+          expect(response).to show_page('Manage Your Account')
           expect(admin.email).to eq(old_email)
         end
       end
 
       context 'with valid information' do
         it 'updates user' do
-          patch user_path(admin), { user: { name: 'John Jones' } }
+          patch user_path(admin), params: { user: { name: 'John Jones' } }
           expect(User.count).to eq(1)
           expect_redirect_with_flash(users_path, success: 'Account details updated.')
           expect(response.body).to include('John Jones')
@@ -121,7 +123,7 @@ RSpec.describe User, type: :request do
       context 'when updating another user\'s account' do
         it 'is not allowed' do
           original_name = non_admin.name
-          patch user_path(non_admin), { user: { name: 'Test' } }
+          patch user_path(non_admin), params: { user: { name: 'Test' } }
           expect_redirect_with_flash(users_url, danger: 'You can only edit your own account.')
           expect(response.body).to include(original_name)
         end

@@ -178,9 +178,14 @@ function gridref2latlon(gridref) {
 
 var map
 
-async function initMap() {
-  await google.maps.importLibrary('marker')
+/* Called by the Google Maps script when it has loaded (callback=initMap). Plain
+   promises rather than async/await: Uglifier only understands ES5, so async
+   functions stop `assets:precompile`. */
+function initMap() {
+  google.maps.importLibrary('marker').then(setUpMap)
+}
 
+function setUpMap() {
   var center = new google.maps.LatLng(51.593418, -2.399274)
   map = new google.maps.Map(document.getElementById('map'), {
     center: center,

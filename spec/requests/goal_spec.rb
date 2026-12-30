@@ -38,24 +38,25 @@ RSpec.describe Goal, type: :request do
     before { sign_in user }
 
     describe 'new' do
-      it 'assigns new goal' do
-        get new_goal_path, { challenge: goal.challenge.id }
-        expect(assigns(:goal)).to be_a_new(Goal)
+      it 'shows the new goal form' do
+        get new_goal_path, params: { challenge: goal.challenge.id }
+        expect(response).to show_page('New Goal')
+        expect(rendered_page).to have_css('form#new_goal')
       end
     end
 
     describe 'create' do
       context 'with invalid information' do
         it 'does not create a goal' do
-          post goals_path, { goal: { points_value: '' } }
+          post goals_path, params: { goal: { points_value: '' } }
           expect(Goal.count).to eq(0)
-          expect(response).to render_template(:new)
+          expect(response).to show_page('New Goal')
         end
       end
 
       context 'with valid information' do
         it 'creates a goal' do
-          post goals_path, { goal: {
+          post goals_path, params: { goal: {
             challenge_id: goal.challenge.id,
             checkpoint_id: spare_checkpoint.id,
             points_value: 55,
@@ -79,15 +80,15 @@ RSpec.describe Goal, type: :request do
     describe 'update' do
       context 'with invalid information' do
         it 'does not update goal' do
-          patch goal_path(goal), { goal: { points_value: '' } }
+          patch goal_path(goal), params: { goal: { points_value: '' } }
           expect(Goal.count).to eq(1)
-          expect(response).to render_template(:edit)
+          expect(response).to show_page('Edit Goal')
         end
       end
 
       context 'with valid information' do
         it 'updates goal' do
-          patch goal_path(goal), { goal: { compulsory: true } }
+          patch goal_path(goal), params: { goal: { compulsory: true } }
           expect(Goal.count).to eq(1)
           expect_redirect_with_flash(challenge_path(goal.challenge), success: 'Goal updated.')
           expect(response.body).to include('Yes')

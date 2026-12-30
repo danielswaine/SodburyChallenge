@@ -65,14 +65,15 @@ RSpec.describe Checkpoint, type: :request do
           cp3 = create(:checkpoint, number: 1)
 
           get checkpoints_path
-          expect(assigns(:checkpoints).to_a).to eq [cp3, cp, cp2]
+          numbers = rendered_page.all('tbody tr').map { |row| row.all('td')[0].text.strip }
+          expect(numbers).to eq([cp3, cp, cp2].map { |c| c.number.to_s })
         end
       end
 
       context 'when requested as a PDF' do
         context 'when there are no checkpoints to display' do
           it 'redirects to checkpoints saying no checkpoints have been added' do
-            get checkpoints_path, format: :pdf
+            get checkpoints_path(format: :pdf)
             expect_redirect_with_flash(checkpoints_path, danger: 'No checkpoints added.')
           end
         end
@@ -80,7 +81,7 @@ RSpec.describe Checkpoint, type: :request do
         context 'when there are checkpoints to display' do
           it 'downloads pdf' do
             create(:checkpoint)
-            get checkpoints_path, format: :pdf
+            get checkpoints_path(format: :pdf)
             expect(response).to be_pdf
           end
         end
@@ -89,31 +90,27 @@ RSpec.describe Checkpoint, type: :request do
 
     describe 'new' do
       context 'when no checkpoints exist' do
-        it 'assigns first checkpoint number as 1' do
+        it 'suggests 1 as the checkpoint number' do
           get new_checkpoint_path
-          expect(assigns(:checkpoint)).to be_a_new(Checkpoint)
-          expect(assigns(:checkpoint).number).to eq(1)
+          expect(response).to show_page('New Checkpoint')
+          expect(rendered_page).to have_field('Checkpoint Number', with: '1')
         end
       end
 
       context 'when checkpoints exist' do
-        it 'assigns new checkpoint with next available number' do
+        it 'suggests the next available number' do
           second_checkpoint = create(:checkpoint)
           get new_checkpoint_path
-          expect(assigns(:checkpoint)).to be_a_new(Checkpoint)
-          expect(assigns(:checkpoint).number).to eq(
-            second_checkpoint.number + 1
-          )
+          expect(rendered_page).to have_field('Checkpoint Number', with: (second_checkpoint.number + 1).to_s)
         end
       end
 
       context 'when checkpoints have a gap in numbering' do
-        it 'assigns the max number' do
+        it 'suggests one more than the highest number' do
           create(:checkpoint, number: 5)
           create(:checkpoint, number: 10)
           get new_checkpoint_path
-          expect(assigns(:checkpoint)).to be_a_new(Checkpoint)
-          expect(assigns(:checkpoint).number).to eq(11)
+          expect(rendered_page).to have_field('Checkpoint Number', with: '11')
         end
       end
     end
@@ -121,16 +118,16 @@ RSpec.describe Checkpoint, type: :request do
     describe 'create' do
       context 'with invalid information' do
         it 'does not create a checkpoint' do
-          post checkpoints_path, { checkpoint: { description: '' } }
+          post checkpoints_path, params: { checkpoint: { description: '' } }
           expect(Checkpoint.count).to eq(0)
-          expect(response).to render_template(:new)
+          expect(response).to show_page('New Checkpoint')
         end
       end
 
       context 'with valid information' do
         it 'creates a checkpoint' do
           next_number = checkpoint.number + 1
-          post checkpoints_path, { checkpoint: {
+          post checkpoints_path, params: { checkpoint: {
             number: next_number,
             grid_reference: '2345-6780',
             description: 'This is a description.'
@@ -156,15 +153,15 @@ RSpec.describe Checkpoint, type: :request do
       context 'with invalid information' do
         it 'does not update checkpoint' do
           old_description = checkpoint.description
-          patch checkpoint_path(checkpoint), { checkpoint: { description: '' } }
-          expect(response).to render_template(:edit)
+          patch checkpoint_path(checkpoint), params: { checkpoint: { description: '' } }
+          expect(response).to show_page("Checkpoint \##{checkpoint.number}")
           expect(checkpoint.description).to eq(old_description)
         end
       end
 
       context 'with valid information' do
         it 'updates checkpoint' do
-          patch checkpoint_path(checkpoint), { checkpoint: {
+          patch checkpoint_path(checkpoint), params: { checkpoint: {
             description: 'On fence'
           } }
           expect(Checkpoint.count).to eq(1)
@@ -183,6 +180,21 @@ RSpec.describe Checkpoint, type: :request do
         delete checkpoint_path(checkpoint)
         expect(Checkpoint.count).to eq(0)
         expect_redirect_with_flash(checkpoints_path, success: "Checkpoint \##{old_number} deleted.")
+      end
+
+      context 'when the checkpoint is used in a challenge' do
+        before { create(:goal, checkpoint: checkpoint) }
+
+        it 'keeps the checkpoint and its goal' do
+          delete checkpoint_path(checkpoint)
+          expect(Checkpoint.count).to eq(1)
+          expect(Goal.count).to eq(1)
+          expect_redirect_with_flash(
+            checkpoints_path,
+            danger: "Checkpoint \##{checkpoint.number} is used in a challenge, so it can't be deleted. " \
+                    'Remove it from the challenge first.'
+          )
+        end
       end
     end
   end

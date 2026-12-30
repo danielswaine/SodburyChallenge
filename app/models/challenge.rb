@@ -1,5 +1,5 @@
-class Challenge < ActiveRecord::Base
-  has_many :goals
+class Challenge < ApplicationRecord
+  has_many :goals, dependent: :destroy
   has_many :checkpoints, through: :goals
   has_many :teams, inverse_of: :challenge, dependent: :destroy
 
@@ -14,7 +14,7 @@ class Challenge < ActiveRecord::Base
       in: TIME_ALLOWED_OPTIONS,
       message: 'must be 5 or 8 hours'
     },
-    if: 'time_allowed.present?'
+    if: -> { time_allowed.present? }
   )
 
   validates_each :bonus_one, :bonus_two, :bonus_three,
@@ -40,9 +40,17 @@ class Challenge < ActiveRecord::Base
     self.bonus_five = prettify(bonus_five) unless bonus_five.to_s.empty?
   end
 
+  # The challenges on +date+, shortest first.
+  scope :on_date, ->(date) { where(date: date).order(:time_allowed, :id) }
+
+  # Goals from every challenge on +date+, grouped by checkpoint:
+  # [[checkpoint_id, [goal, ...]], ...] in checkpoint id order.
+  def self.goals_by_checkpoint(date)
+    on_date(date).map(&:goals).flatten.group_by(&:checkpoint_id).sort
+  end
+
   def self.find_goals_from_same_challenge_date(date)
-    # Skip goals whose checkpoint has been deleted.
-    goals = where(date: date).map(&:goals).flatten.select(&:checkpoint)
+    goals = on_date(date).map(&:goals).flatten
     goals.group_by(&:checkpoint_id).map do |_group, array|
       {
         number: array.first.checkpoint.number,

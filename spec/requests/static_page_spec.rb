@@ -4,12 +4,13 @@ RSpec.describe StaticPagesController, type: :request do
   let(:user) { create(:user) }
 
   describe 'home' do
-    it 'assigns @challenges' do
+    it "shows this year's challenges, shortest first" do
       create(:challenge, date: 1.year.ago)
-      eight = create(:challenge, :eight_hour, date: Date.today)
-      five = create(:challenge, date: Date.today)
+      create(:challenge, :eight_hour, date: Date.today)
+      create(:challenge, date: Date.today)
       get root_path
-      expect(assigns(:challenges).to_a).to eq([five, eight])
+      headings = rendered_page.all('h3').map { |h| h.text.strip }.grep(/Hour Challenge/)
+      expect(headings).to eq(['5 Hour Challenge', '8 Hour Challenge'])
     end
 
     context 'when logged out' do
@@ -49,12 +50,13 @@ RSpec.describe StaticPagesController, type: :request do
   end
 
   describe 'results' do
-    it 'assigns @challenges' do
-      create(:challenge, date: 1.year.ago)
-      eight = create(:challenge, :eight_hour, date: Date.today)
-      five = create(:challenge, date: Date.today)
+    it "shows this year's published results, shortest challenge first" do
+      create(:challenge, :published, :with_team, date: 1.year.ago)
+      create(:challenge, :published, :with_team, :eight_hour, date: Date.today)
+      create(:challenge, :published, :with_team, date: Date.today)
       get results_path
-      expect(assigns(:challenges).to_a).to eq([five, eight])
+      expect(rendered_page.all('h2.panel-title').map { |h| h.text.strip })
+        .to eq(['5 Hour Challenge', '8 Hour Challenge'])
     end
 
     context 'when logged out' do
@@ -190,16 +192,13 @@ RSpec.describe StaticPagesController, type: :request do
   end
 
   describe 'archive' do
-    it 'assigns @challenges' do
-      past = create(:challenge, :published, date: 1.year.ago)
-      create(:challenge, date: Date.today)
-      now_published = create(:challenge, :published, date: Date.today)
+    it 'links to each year with published results, newest first' do
+      create(:challenge, :published, date: 1.year.ago)
+      create(:challenge, date: 2.years.ago) # not published
+      create(:challenge, :published, date: Date.today)
       get archive_path
-      expect(assigns(:challenges)).to eq(
-        {
-          Date.today => [now_published],
-          Date.today - 1.year => [past]
-        }
+      expect(rendered_page.all('h3').map { |h| h.text.strip }).to eq(
+        [Date.today.year.to_s, 1.year.ago.year.to_s]
       )
     end
 
@@ -231,13 +230,15 @@ RSpec.describe StaticPagesController, type: :request do
   end
 
   describe 'year_archive' do
-    it 'assigns @challenges' do
+    it "shows that year's published results, shortest challenge first" do
       now = Date.today
-      create(:challenge, date: now - 1.year)
-      five = create(:challenge, :published, date: now)
-      eight = create(:challenge, :published, :eight_hour, date: now)
+      create(:challenge, :published, :with_team, date: now - 1.year)
+      create(:challenge, :with_team, date: now) # not published
+      create(:challenge, :published, :with_team, :eight_hour, date: now)
+      create(:challenge, :published, :with_team, date: now)
       get year_archive_path(year: now.year)
-      expect(assigns(:challenges).to_a).to eq([five, eight])
+      expect(rendered_page.all('h2.panel-title').map { |h| h.text.strip })
+        .to eq(['5 Hour Challenge', '8 Hour Challenge'])
     end
 
     it 'has the content year results' do

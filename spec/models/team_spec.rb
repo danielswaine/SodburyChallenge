@@ -94,7 +94,7 @@ RSpec.describe Team, type: :model do
 
     context 'when given a new group' do
       it do
-        is_expected.to define_enum_for(:group).with(groups)
+        is_expected.to define_enum_for(:group).with_values(groups)
       end
 
       it { is_expected.to validate_presence_of(:group) }
@@ -148,11 +148,19 @@ RSpec.describe Team, type: :model do
       it 'does not allow time to be used' do
         challenge = create(:challenge)
         create(:team, challenge: challenge, planned_start_time: '18:00')
-        team = build_stubbed(:team, challenge: challenge, planned_start_time: '18:00')
+        team = build(:team, challenge: challenge, planned_start_time: '18:00')
         team.valid?
         expect(team.errors[:planned_start_time]).to eq(
           ['has already been taken']
         )
+      end
+
+      it 'does not allow an existing team to change to that time' do
+        challenge = create(:challenge)
+        create(:team, challenge: challenge, planned_start_time: '18:00')
+        team = create(:team, challenge: challenge, planned_start_time: '18:05')
+        team.update(planned_start_time: '18:00')
+        expect(team.errors[:planned_start_time]).to eq(['has already been taken'])
       end
     end
 
@@ -161,7 +169,7 @@ RSpec.describe Team, type: :model do
         challenge = create(:challenge)
         challenge2 = create(:challenge)
         create(:team, challenge: challenge, planned_start_time: '18:00')
-        team = build_stubbed(:team, challenge: challenge2, planned_start_time: '18:00')
+        team = build(:team, challenge: challenge2, planned_start_time: '18:00')
         team.valid?
         expect(team.errors[:planned_start_time]).to eq([])
       end
@@ -215,7 +223,7 @@ RSpec.describe Team, type: :model do
     let(:goals) do
       five_hour_challenge.goals.where(compulsory: false)
                          .map { |g| g.checkpoint.number }
-                         .sample(3).to_s.tr('[]', '')
+                         .first(3).to_s.tr('[]', '')
     end
 
     context 'when visited is empty' do

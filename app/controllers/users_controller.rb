@@ -33,7 +33,7 @@ class UsersController < ApplicationController
   def edit; end
 
   def update
-    if @user.update_attributes(user_params)
+    if @user.update(user_params)
       flash[:success] = 'Account details updated.'
       redirect_to users_path
     else

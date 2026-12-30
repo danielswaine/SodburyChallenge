@@ -1,4 +1,4 @@
-class UpdateMessageModel < ActiveRecord::Migration
+class UpdateMessageModel < ActiveRecord::Migration[4.2]
   def change
     change_table :messages do |t|
       t.change :date, :datetime
