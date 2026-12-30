@@ -53,15 +53,15 @@ RSpec.describe StaticPagesHelper, type: :helper do
 
     context 'when teams finished early with same score and time' do
       it 'returns ordered array of scores with joint position' do
-        t1 = create(:team, actual_start_time: '18:00', finish_time: '22:59', score: 3)
-        t2 = create(:team, actual_start_time: '18:05', finish_time: '23:04', score: 3)
+        t1 = create(:team, name: 'Alpha Team', actual_start_time: '18:00', finish_time: '22:59', score: 3)
+        t2 = create(:team, name: 'Bravo Team', actual_start_time: '18:05', finish_time: '23:04', score: 3)
         t3 = create(:team, actual_start_time: '18:10', finish_time: '23:09', score: 1)
         teams = Team.all
 
         expect(results_table(teams)).to eq(
           [
-            { position: '1st=', name: t2.name, score: 3, minutes_late: -1 },
             { position: '1st=', name: t1.name, score: 3, minutes_late: -1 },
+            { position: '1st=', name: t2.name, score: 3, minutes_late: -1 },
             { position: '2nd',  name: t3.name, score: 1, minutes_late: nil }
           ]
         )
@@ -88,15 +88,15 @@ RSpec.describe StaticPagesHelper, type: :helper do
     context 'when teams finished on time with same score and time' do
       it 'returns ordered array of scores with joint position' do
         t1 = create(:team, actual_start_time: '18:00', finish_time: '23:00', score: 3)
-        t2 = create(:team, actual_start_time: '18:05', finish_time: '23:05', score: 1)
-        t3 = create(:team, actual_start_time: '18:10', finish_time: '23:10', score: 1)
+        t2 = create(:team, name: 'Alpha Team', actual_start_time: '18:05', finish_time: '23:05', score: 1)
+        t3 = create(:team, name: 'Bravo Team', actual_start_time: '18:10', finish_time: '23:10', score: 1)
         teams = Team.all
 
         expect(results_table(teams)).to eq(
           [
             { position: '1st',  name: t1.name, score: 3, minutes_late: nil },
-            { position: '2nd=', name: t3.name, score: 1, minutes_late: 0   },
-            { position: '2nd=', name: t2.name, score: 1, minutes_late: 0   }
+            { position: '2nd=', name: t2.name, score: 1, minutes_late: 0   },
+            { position: '2nd=', name: t3.name, score: 1, minutes_late: 0   }
           ]
         )
       end
@@ -105,22 +105,20 @@ RSpec.describe StaticPagesHelper, type: :helper do
     context 'when teams finished late (within the 30-minute allowance)' do
       it 'returns ordered array of scores with joint position' do
         t1 = create(:team, actual_start_time: '18:00', finish_time: '23:05', score: 3)
-        t2 = create(:team, actual_start_time: '18:05', finish_time: '23:10', score: 1)
-        t3 = create(:team, actual_start_time: '18:10', finish_time: '23:15', score: 1)
+        t2 = create(:team, name: 'Alpha Team', actual_start_time: '18:05', finish_time: '23:10', score: 1)
+        t3 = create(:team, name: 'Bravo Team', actual_start_time: '18:10', finish_time: '23:15', score: 1)
         teams = Team.all
 
         expect(results_table(teams)).to eq(
           [
             { position: '1st',  name: t1.name, score: 3, minutes_late: nil },
-            { position: '2nd=', name: t3.name, score: 1, minutes_late: 5   },
-            { position: '2nd=', name: t2.name, score: 1, minutes_late: 5   }
+            { position: '2nd=', name: t2.name, score: 1, minutes_late: 5   },
+            { position: '2nd=', name: t3.name, score: 1, minutes_late: 5   }
           ]
         )
       end
     end
 
-    # Tied teams can come back in any order, so these check positions in order
-    # and which teams share them, not which tied team is listed first.
     def positions(teams)
       results_table(teams).map { |row| row[:position] }
     end
@@ -145,8 +143,7 @@ RSpec.describe StaticPagesHelper, type: :helper do
     end
 
     context 'when only some of the teams on a score tie on time' do
-      it 'gives the tied teams a joint position and the next team the next one',
-         skip: 'Bug: partial ties fall back to numbering every team separately (1st, 2nd, 3rd)' do
+      it 'gives the tied teams a joint position and the next team the next one' do
         create(:team, actual_start_time: '18:00', finish_time: '23:05', score: 3)
         create(:team, actual_start_time: '18:05', finish_time: '23:10', score: 3)
         create(:team, actual_start_time: '18:10', finish_time: '23:30', score: 3)
@@ -155,11 +152,24 @@ RSpec.describe StaticPagesHelper, type: :helper do
     end
 
     context 'when teams tie on score and time' do
-      it 'lists them in name order every time',
-         skip: 'Bug: tied teams have no tie-breaker, so their order can change between page loads' do
+      it 'lists them in name order every time' do
         create(:team, name: 'Zulu Scouts', actual_start_time: '18:00', finish_time: '23:00', score: 3)
         create(:team, name: 'Alpha Scouts', actual_start_time: '18:05', finish_time: '23:05', score: 3)
         expect(results_table(Team.all).map { |row| row[:name] }).to eq(['Alpha Scouts', 'Zulu Scouts'])
+      end
+    end
+
+    context 'when a team has not been scored' do
+      it 'lists it last without a position' do
+        create(:team, name: 'Unscored Team', score: nil)
+        create(:team, name: 'Scored Team', actual_start_time: '18:00', finish_time: '23:00', score: 3)
+
+        expect(results_table(Team.all)).to eq(
+          [
+            { position: '1st', name: 'Scored Team', score: 3, minutes_late: nil },
+            { position: '–', name: 'Unscored Team', score: nil, minutes_late: nil }
+          ]
+        )
       end
     end
   end
