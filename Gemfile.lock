@@ -76,7 +76,7 @@ GEM
       securerandom (>= 0.3)
       tzinfo (~> 2.0, >= 2.0.5)
       uri (>= 0.13.1)
-    addressable (2.8.9)
+    addressable (2.10.0)
       public_suffix (>= 2.0.2, < 8.0)
     afm (0.2.2)
     autoprefixer-rails (10.6.1.0)
@@ -189,7 +189,7 @@ GEM
     psych (5.2.2)
       date
       stringio
-    public_suffix (5.1.1)
+    public_suffix (7.1.0)
     puma (6.6.1)
       nio4r (~> 2.0)
     racc (1.8.1)
