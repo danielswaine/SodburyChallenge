@@ -231,14 +231,12 @@ RSpec.describe TeamsHelper, type: :helper do
     end
 
     context 'when the team was disqualified before finishing' do
-      it %(returns "Didn't phone in"),
-         skip: 'Bug: visited_compulsory_checkpoints? is nil before finishing, so this says "Omitted compulsory"' do
+      it %(returns "Didn't phone in") do
         team.update!(disqualified: true, actual_start_time: '18:00', forgot_to_phone_in: true)
         expect(reason_for_disqualification(team)).to eq('Didn\'t phone in')
       end
 
-      it %(returns "Disqualified" when disqualified by hand while on course),
-         skip: 'Bug: visited_compulsory_checkpoints? is nil before finishing, so this says "Omitted compulsory"' do
+      it %(returns "Disqualified" when disqualified by hand while on course) do
         team.update!(disqualified: true, actual_start_time: '18:00', phone_in_time: '20:30')
         expect(reason_for_disqualification(team)).to eq('Disqualified')
       end

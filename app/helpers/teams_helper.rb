@@ -59,7 +59,7 @@ module TeamsHelper
     if team.disqualified?
       if team.dropped_out?
         "Dropped out"
-      elsif !visited_compulsory_checkpoints?(team)
+      elsif visited_compulsory_checkpoints?(team) == false # nil until the team has finished
         "Omitted compulsory"
       elsif finished_late? team
         "Finished late"
