@@ -5,8 +5,7 @@ gem 'rails',                      '~> 8.1.4'
 gem 'sprockets-rails',            '~> 3.5'    # Rails 7 no longer installs it itself
 gem 'sprockets',                  '~> 3.7'    # Sprockets 4 needs app/assets/config/manifest.js
 gem 'nokogiri',                   '~> 1.19.8'
-gem 'bcrypt',                     '3.1.12' #'3.1.7'
-gem 'capistrano',                 '~> 3.4.0'
+gem 'bcrypt',                     '~> 3.1.22'
 gem 'faker',                      '~> 2.22.0'
 gem 'will_paginate',              '~> 3.1'
 gem 'bootstrap-will_paginate',    '~> 0.0.10'
@@ -25,7 +24,7 @@ group :development, :test do
   gem 'byebug',                   '~> 11.1'
   gem 'rspec-rails',              '~> 8.0'
   gem 'factory_bot_rails',        '~> 6.5'
-  gem 'capybara',                 '2.7.1'
+  gem 'capybara',                 '~> 3.40'
 end
 
 group :development do
