@@ -1,20 +1,30 @@
-[![Build Status](https://travis-ci.org/danielswaine/SodburyChallenge.svg?branch=master)](https://travis-ci.org/danielswaine/SodburyChallenge)
-[![Code Climate](https://codeclimate.com/github/danielswaine/SodburyChallenge/badges/gpa.svg)](https://codeclimate.com/github/danielswaine/SodburyChallenge)
-
 # Sodbury Challenge App
 
-**Currently in development**
+Manages the Sodbury Challenge: teams, checkpoints, start times, live tracking, scoring, results and certificates.
 
-All in one for managing teams, start times and scoring.
+It's a Rails 8.1 app on Ruby 3.4, with a Postgres database.
 
-## Development Notes
+## Settings
 
-[PhantomJS](http://phantomjs.org/) must be installed for some Capybara tests to
-work:
+The app reads these from environment variables, which `.env.example` describes:
+
+- `TWILIO_APP_TOKEN`
+- `GOOGLE_MAPS_APIKEY`
+- `KORE_WEBHOOK_SECRET`
+
+The certificates also need an image of the signature at `app/assets/images/signature.jpg`, which isn't in git.
+
+## Tests
 
 ```bash
-brew install phantomjs
+bundle exec rspec
 ```
+
+The coverage report is saved in `coverage/index.html`.
+
+## Deployment
+
+To be confirmed.
 
 ## License
 

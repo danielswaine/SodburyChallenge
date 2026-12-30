@@ -8,3 +8,13 @@
 /spec/persistence.log
 /tmp
 /.env
+
+# macOS folder settings
+.DS_Store
+
+# Database copies, which hold personal data
+*.sql
+*.dump
+
+# A real signature, needed for the certificates
+/app/assets/images/signature.jpg
