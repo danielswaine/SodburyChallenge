@@ -567,6 +567,37 @@ RSpec.describe Team, type: :model do
         team.update!(visited: '')
         expect(team.reload.score).to be_nil
       end
+
+      it 'clears an automatic disqualification' do
+        score_team(visited: goals) # misses the compulsory checkpoint
+        expect(team.disqualified).to eq(true)
+        team.update!(visited: '')
+        expect(team.reload.disqualified).to eq(false)
+      end
+    end
+
+    context 'when the cause of a disqualification is corrected' do
+      it 'clears it after a late finish time is changed' do
+        score_team(visited: compulsory + goals, finish: '23:45')
+        expect(team.disqualified).to eq(true)
+        team.update!(finish_time: '23:15')
+        expect(team.reload.disqualified).to eq(false)
+      end
+
+      it 'clears it after a missed compulsory checkpoint is added' do
+        score_team(visited: goals)
+        expect(team.disqualified).to eq(true)
+        score_team(visited: compulsory + goals)
+        expect(team.reload.disqualified).to eq(false)
+      end
+    end
+
+    context 'when the team was disqualified by hand' do
+      it 'stays disqualified when it is scored again' do
+        team.update!(manually_disqualified: true)
+        score_team(visited: compulsory + goals)
+        expect(team.reload.disqualified).to eq(true)
+      end
     end
 
     context 'when a team has a score but never had any visited checkpoints' do

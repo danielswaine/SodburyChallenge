@@ -88,7 +88,7 @@ RSpec.describe StaticPagesController, type: :request do
             create(:team, challenge: challenge, name: name, group: group, score: score)
           end
           create(:team, challenge: challenge, name: 'Zeta Scouts', group: :scouts,
-                        score: 200, disqualified: true)
+                        score: 200, manually_disqualified: true)
           get results_path
         end
 

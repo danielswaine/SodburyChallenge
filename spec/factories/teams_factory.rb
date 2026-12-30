@@ -8,7 +8,7 @@ FactoryBot.define do
 
     sequence(:group) { |n| n % 7 }
 
-    trait(:disqualified) { disqualified true }
+    trait(:disqualified) { manually_disqualified true }
     trait(:dropped_out) { dropped_out true }
     trait(:forgot_to_phone_in) { forgot_to_phone_in true }
 

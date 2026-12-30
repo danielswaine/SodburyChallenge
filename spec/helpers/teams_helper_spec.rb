@@ -165,7 +165,7 @@ RSpec.describe TeamsHelper, type: :helper do
     context 'when the team was disqualified for another reason' do
       it %(returns "Disqualified") do
         team.update!(
-          disqualified: true,
+          manually_disqualified: true,
           visited: goals,
           actual_start_time: '18:00',
           phone_in_time: '20:30',
@@ -178,7 +178,6 @@ RSpec.describe TeamsHelper, type: :helper do
     context 'when the team did not phone in' do
       it %(returns "Didn't phone in") do
         team.update!(
-          disqualified: true,
           visited: goals,
           actual_start_time: '18:00',
           # phone_in_time: '20:30',
@@ -192,7 +191,6 @@ RSpec.describe TeamsHelper, type: :helper do
     context 'when the team finished late' do
       it %(returns "Finished late") do
         team.update!(
-          disqualified: true,
           visited: goals,
           actual_start_time: '18:00',
           phone_in_time: '20:30',
@@ -204,8 +202,9 @@ RSpec.describe TeamsHelper, type: :helper do
 
     context 'when the team omitted a compulsory checkpoint' do
       it %(returns "Omitted compulsory") do
+        not_compulsory = five_hour_challenge.goals.find_by(compulsory: false)
         team.update!(
-          disqualified: true,
+          visited: not_compulsory.checkpoint.number.to_s,
           actual_start_time: '18:00',
           phone_in_time: '20:30',
           finish_time: '23:00'
@@ -217,7 +216,9 @@ RSpec.describe TeamsHelper, type: :helper do
     context 'when the team dropped out' do
       it %(returns "Dropped out") do
         team.update!(
-          disqualified: true,
+          visited: goals,
+          actual_start_time: '18:00',
+          phone_in_time: '20:30',
           dropped_out: true
         )
         expect(reason_for_disqualification(team)).to eq('Dropped out')
@@ -232,12 +233,12 @@ RSpec.describe TeamsHelper, type: :helper do
 
     context 'when the team was disqualified before finishing' do
       it %(returns "Didn't phone in") do
-        team.update!(disqualified: true, actual_start_time: '18:00', forgot_to_phone_in: true)
+        team.update!(manually_disqualified: true, actual_start_time: '18:00', forgot_to_phone_in: true)
         expect(reason_for_disqualification(team)).to eq('Didn\'t phone in')
       end
 
       it %(returns "Disqualified" when disqualified by hand while on course) do
-        team.update!(disqualified: true, actual_start_time: '18:00', phone_in_time: '20:30')
+        team.update!(manually_disqualified: true, actual_start_time: '18:00', phone_in_time: '20:30')
         expect(reason_for_disqualification(team)).to eq('Disqualified')
       end
     end
