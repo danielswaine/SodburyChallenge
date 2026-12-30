@@ -39,7 +39,8 @@ class Team < ApplicationRecord
     format: {
       with: /\A[ -~]*\z/,
       message: 'contains invalid characters'
-    }
+    },
+    if: -> { name.present? }
   )
 
   validates :group, presence: true,

@@ -24,6 +24,7 @@ RSpec.describe Team, type: :model do
       end
 
       it { is_expected.to validate_presence_of(:name) }
+      it { is_expected.to gracefully_handle_blank(:name) }
 
       it do
         is_expected.to validate_length_of(:name)
