@@ -50,8 +50,18 @@ RSpec.describe Team, type: :model do
     end
 
     context 'when given visited checkpoints' do
+      subject { build_stubbed(:team, challenge: challenge) }
+
+      let(:challenge) { create(:challenge) }
+
+      before do
+        [1, 2, 3, 4, 5, 9].each do |number|
+          create(:goal, challenge: challenge, checkpoint: create(:checkpoint, number: number))
+        end
+      end
+
       it 'tidies the given values' do
-        team = create(:team, visited: '  1, 5,2,1  ,9 ,5')
+        team = create(:team, challenge: challenge, visited: '  1, 5,2,1  ,9 ,5')
         team.valid?
         expect(team.visited).to eq('1, 2, 5, 9')
       end
@@ -75,6 +85,25 @@ RSpec.describe Team, type: :model do
 
       it do
         is_expected.to allow_values(*valid_visited_checkpoints).for(:visited)
+      end
+
+      it "does not allow checkpoints that aren't goals in the challenge" do
+        is_expected.not_to allow_value('1, 54, 2, 99')
+          .for(:visited)
+          .with_message('checkpoints not in this challenge: 54, 99')
+      end
+
+      it "does not allow another challenge's checkpoints" do
+        other = create(:goal, checkpoint: create(:checkpoint, number: 60))
+        is_expected.not_to allow_value(other.checkpoint.number.to_s)
+          .for(:visited)
+          .with_message('checkpoints not in this challenge: 60')
+      end
+
+      it "still allows other details to be saved when an old list has one that isn't a goal" do
+        team = create(:team, challenge: challenge)
+        team.update_column(:visited, '1, 999')
+        expect(Team.find(team.id).update(name: 'Renamed Team')).to eq(true)
       end
 
       it 'does not allow 0 with other checkpoints' do

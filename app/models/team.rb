@@ -81,6 +81,10 @@ class Team < ApplicationRecord
     end
   end
 
+  # Only checked when the list changes, so that a team's other details can still
+  # be edited if an old list has a number that isn't a goal.
+  validate :visited_checkpoints_are_goals, if: :visited_changed?
+
   # The numbers of the checkpoints the team visited, leaving out the 0 that
   # means it didn't visit any.
   def visited_numbers
@@ -88,6 +92,13 @@ class Team < ApplicationRecord
   end
 
   private
+
+  def visited_checkpoints_are_goals
+    return if challenge.nil? || errors[:visited].any?
+
+    unknown = visited_numbers.uniq - challenge.goals.map { |goal| goal.checkpoint.number }
+    errors.add(:visited, "checkpoints not in this challenge: #{unknown.join(', ')}") if unknown.any?
+  end
 
   def calculate_score
     total_points = 30 # All teams start with 30 points.
