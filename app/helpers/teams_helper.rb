@@ -83,7 +83,7 @@ module TeamsHelper
     if has_finished? team
       visited_all = true
       team.challenge.goals.each do |goal|
-        visited_checkpoint = eval("[#{team.visited}]").include?(goal.checkpoint.number)
+        visited_checkpoint = team.visited_numbers.include?(goal.checkpoint.number)
         visited_all &&= visited_checkpoint if goal.compulsory?
       end
       visited_all
@@ -92,8 +92,8 @@ module TeamsHelper
 
   # Takes a 24-hour time string and returns the number of minutes since 00:00.
   def time_to_i(time)
-    time_array = eval("[#{time.to_s.tr(':', ',').gsub(/0([0-9])/, '\1')}]")
-    60 * time_array[0].to_i + time_array[1].to_i
+    hours, minutes = time.to_s.split(':').map(&:to_i)
+    60 * hours.to_i + minutes.to_i
   end
 
   # Returns the number of minutes between two 24-hour time strings, assuming

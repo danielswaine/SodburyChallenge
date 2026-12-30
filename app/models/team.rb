@@ -14,8 +14,7 @@ class Team < ApplicationRecord
     self.name = name.titleize
 
     if visited
-      # self.visited = eval("[#{visited}]").uniq.sort.to_s.tr('[]', '')
-      self.visited = visited.split(',').map(&:to_i).uniq.sort.to_s.tr('[]', '')
+      self.visited = visited_numbers.uniq.sort.join(', ')
     end
 
     if visited.present?
@@ -74,6 +73,11 @@ class Team < ApplicationRecord
     end
   end
 
+  # The numbers of the checkpoints the team visited.
+  def visited_numbers
+    visited.to_s.split(',').map(&:to_i)
+  end
+
   private
 
   def calculate_score
@@ -103,7 +107,7 @@ class Team < ApplicationRecord
           memo && visited?(checkpoint_number)
         end
       elsif bonus # Bonus based on total number of checkpoints.
-        succeeded = (eval("[#{visited}]").uniq.size >= bonus[:visit])
+        succeeded = (visited_numbers.uniq.size >= bonus[:visit])
       end
       total_points += succeeded ? bonus[:value] : 0
     end
@@ -130,8 +134,7 @@ class Team < ApplicationRecord
   end
 
   def visited?(checkpoint_number)
-    visited_checkpoints = eval("[#{visited}]")
-    visited_checkpoints.include? checkpoint_number
+    visited_numbers.include? checkpoint_number
   end
 
   def disqualify
@@ -139,8 +142,8 @@ class Team < ApplicationRecord
   end
 
   def time_to_i(time)
-    time_array = eval("[#{time.to_s.tr(':', ',').gsub(/0([0-9])/, '\1')}]")
-    60 * time_array[0].to_i + time_array[1].to_i
+    hours, minutes = time.to_s.split(':').map(&:to_i)
+    60 * hours.to_i + minutes.to_i
   end
 
   def lateness_in_minutes(intended_time, actual_time)

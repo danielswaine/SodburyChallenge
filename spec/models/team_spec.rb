@@ -212,6 +212,17 @@ RSpec.describe Team, type: :model do
     end
   end
 
+  describe '#visited_numbers' do
+    it 'returns the checkpoint numbers' do
+      expect(build_stubbed(:team, visited: '1, 5,12').visited_numbers).to eq([1, 5, 12])
+    end
+
+    it 'is empty when no checkpoints have been entered' do
+      expect(build_stubbed(:team, visited: nil).visited_numbers).to eq([])
+      expect(build_stubbed(:team, visited: '').visited_numbers).to eq([])
+    end
+  end
+
   describe '#calculate_score' do
     let(:five_hour_challenge) { create(:challenge_with_goals_and_team) }
     let(:team) { five_hour_challenge.teams.first }
