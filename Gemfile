@@ -24,8 +24,7 @@ gem 'pg',                         '~> 1.5.9'    # all environments: dev and test
 group :development, :test do
   gem 'byebug',                   '~> 11.1'
   gem 'rspec-rails',              '~> 8.0'
-  gem 'factory_bot_rails',        '~> 4.8.2'
-  gem 'observer',                 '~> 0.1.2'    # factory_bot 4 needs it, and Ruby 3.4 no longer includes it
+  gem 'factory_bot_rails',        '~> 6.5'
   gem 'capybara',                 '2.7.1'
 end
 
