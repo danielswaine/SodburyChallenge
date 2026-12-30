@@ -1,3 +1,7 @@
+// Fold the menu into a button below 1200px, as it no longer fits on one row and
+// would cover the messages. Must be set before Bootstrap is imported.
+$grid-float-breakpoint: 1200px;
+
 @import "bootstrap-sprockets";
 @import "bootstrap";
 
