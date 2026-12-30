@@ -3,6 +3,7 @@ class ChallengesController < ApplicationController
   before_action :find_challenge, only: %i[
     show results update publish
     destroy statistics clipper
+    master_list team_certificates
     map_update map
   ]
   before_action :all_teams_scored?, only: [:publish]
@@ -36,24 +37,24 @@ class ChallengesController < ApplicationController
   end
 
   def master_list
-    @goals = Challenge.goals_by_checkpoint(params[:date])
+    @goals = Challenge.goals_by_checkpoint(@challenge.date)
     respond_to do |format|
       format.pdf do # master_list.pdf.prawn
         if @goals.empty?
           flash[:danger] = 'No checkpoints added.'
-          redirect_to challenge_path(params[:id])
+          redirect_to challenge_path(@challenge)
         end
       end
     end
   end
 
   def team_certificates
-    @challenges = Challenge.on_date(params[:date])
+    @challenges = Challenge.on_date(@challenge.date)
     respond_to do |format|
       format.pdf do # team_certificates.pdf.prawn
-        unless Team.on_date(params[:date]).exists?
+        unless Team.on_date(@challenge.date).exists?
           flash[:danger] = 'No teams added.'
-          redirect_to challenge_path(params[:id])
+          redirect_to challenge_path(@challenge)
         end
       end
     end

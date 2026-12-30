@@ -269,7 +269,7 @@ RSpec.describe Challenge, type: :request do
     describe 'master_list' do
       context 'when there are no checkpoints to display' do
         it 'redirects to the challenge saying no checkpoints have been added' do
-          get master_list_path(challenge, date: challenge.date, format: :pdf)
+          get master_list_path(challenge, format: :pdf)
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
         end
       end
@@ -277,7 +277,7 @@ RSpec.describe Challenge, type: :request do
       context 'when there are checkpoints to display' do
         it 'downloads pdf' do
           create(:goal, challenge: challenge)
-          get master_list_path(challenge, date: challenge.date, format: :pdf)
+          get master_list_path(challenge, format: :pdf)
           expect(response).to be_pdf
         end
 
@@ -286,7 +286,7 @@ RSpec.describe Challenge, type: :request do
           checkpoint = create(:checkpoint, number: 20, grid_reference: '1000-0020', description: 'Old stile')
           create(:goal, challenge: challenge, checkpoint: checkpoint, points_value: 10)
           create(:goal, :compulsory, challenge: eight_hour, checkpoint: checkpoint, points_value: 50)
-          get master_list_path(challenge, date: challenge.date, format: :pdf)
+          get master_list_path(challenge, format: :pdf)
           # Joined, as the points can wrap onto a second line.
           expect(pdf_text.join(' ').squish).to end_with(
             'Description 20 5hr (10), 8hr Comp (50) 1000-0020 Old stile'
@@ -294,18 +294,10 @@ RSpec.describe Challenge, type: :request do
         end
       end
 
-      context 'without a date' do
-        it 'redirects to the challenge saying no checkpoints have been added' do
-          create(:goal, challenge: challenge)
-          get master_list_path(challenge, format: :pdf)
-          expect_redirect_with_flash(challenge_path(challenge), danger: 'No checkpoints added.')
-        end
-      end
-
       # Rails turns UnknownFormat into a 406 page in production
       it 'rejects html' do
         create(:goal, challenge: challenge)
-        expect { get master_list_path(challenge, date: challenge.date) }
+        expect { get master_list_path(challenge) }
           .to raise_error(ActionController::UnknownFormat)
       end
     end
@@ -318,7 +310,7 @@ RSpec.describe Challenge, type: :request do
         create(:team, challenge: five_today, name: 'Five Hour Team')
         create(:team, challenge: eight_today, name: 'Eight Hour Team')
         create(:team, challenge: yesterday, name: 'Yesterday Team')
-        get team_certificates_path(five_today, date: Date.today, format: :pdf)
+        get team_certificates_path(five_today, format: :pdf)
         expect(pdf_text).to include('Five Hour Team', 'Eight Hour Team')
         expect(pdf_text).not_to include('Yesterday Team')
       end
@@ -329,26 +321,18 @@ RSpec.describe Challenge, type: :request do
         create(:team, challenge: eight_hour, name: 'Team C', planned_start_time: '18:00')
         create(:team, challenge: challenge, name: 'Team B', planned_start_time: '19:30')
         create(:team, challenge: challenge, name: 'Team A', planned_start_time: '19:00')
-        get team_certificates_path(challenge, date: challenge.date, format: :pdf)
+        get team_certificates_path(challenge, format: :pdf)
         expect(pdf_text.grep(/\ATeam /)).to eq(['Team A', 'Team B', 'Team C', 'Team D'])
       end
 
       it 'downloads pdf' do
         create(:team, challenge: challenge)
-        get team_certificates_path(challenge, date: challenge.date, format: :pdf)
+        get team_certificates_path(challenge, format: :pdf)
         expect(response).to be_pdf
       end
 
       context 'when there are no teams to display' do
         it 'redirects to the challenge saying no teams have been added' do
-          get team_certificates_path(challenge, date: challenge.date, format: :pdf)
-          expect_redirect_with_flash(challenge_path(challenge), danger: 'No teams added.')
-        end
-      end
-
-      context 'without a date' do
-        it 'redirects to the challenge saying no teams have been added' do
-          create(:team, challenge: challenge)
           get team_certificates_path(challenge, format: :pdf)
           expect_redirect_with_flash(challenge_path(challenge), danger: 'No teams added.')
         end
@@ -357,7 +341,7 @@ RSpec.describe Challenge, type: :request do
       # Rails turns UnknownFormat into a 406 page in production
       it 'rejects html' do
         create(:team, challenge: challenge)
-        expect { get team_certificates_path(challenge, date: challenge.date) }
+        expect { get team_certificates_path(challenge) }
           .to raise_error(ActionController::UnknownFormat)
       end
     end

@@ -1,6 +1,5 @@
 prawn_document(page_size: 'A4', page_layout: :landscape) do |pdf|
-  challenge_date = params[:date]
-  title = "Sodbury Challenge #{Date.parse(challenge_date).year} " \
+  title = "Sodbury Challenge #{@challenge.date.year} " \
     '- Master Checkpoint List'
   table_widths = [40, 110, 80, 570]
 
