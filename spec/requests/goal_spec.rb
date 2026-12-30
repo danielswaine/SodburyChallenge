@@ -75,6 +75,14 @@ RSpec.describe Goal, type: :request do
         get edit_goal_path(goal)
         expect(response.body).to include('Edit Goal')
       end
+
+      it 'lists the checkpoints by number' do
+        goal = create(:goal, checkpoint: create(:checkpoint, number: 30))
+        [20, 10].each { |number| create(:checkpoint, number: number) }
+        get edit_goal_path(goal)
+        numbers = rendered_page.all('#goal_checkpoint_id option').map { |option| option.text[/\d+/].to_i }
+        expect(numbers).to eq([10, 20, 30])
+      end
     end
 
     describe 'update' do

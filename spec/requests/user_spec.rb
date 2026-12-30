@@ -48,6 +48,14 @@ RSpec.describe User, type: :request do
         names = rendered_page.all('tbody tr').map { |row| row.all('td')[0].text.strip }
         expect(names).to contain_exactly(admin.name, non_admin.name)
       end
+
+      it 'lists the users by name' do
+        %w[Zoe Adam].each { |name| create(:user, name: name) }
+        get users_path
+        names = rendered_page.all('tbody tr').map { |row| row.all('td')[0].text.strip }
+        expect(names.first).to eq('Adam')
+        expect(names.last).to eq('Zoe')
+      end
     end
 
     describe 'new' do

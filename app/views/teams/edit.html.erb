@@ -47,7 +47,7 @@
             <%= f.text_field :name, class: 'form-control' %>
 
             <%= f.label :challenge_id, "Challenge" %>
-            <% challenges_array = Challenge.all.map do |c|
+            <% challenges_array = Challenge.order(date: :desc, time_allowed: :asc).map do |c|
               ["Sodbury Challenge #{c.date.year} (#{c.time_allowed} hours)", c.id]
             end %>
             <%= f.select :challenge_id, options_for_select(challenges_array, f.object.challenge_id), { }, { class: 'form-control' } %>
@@ -90,7 +90,7 @@
               </tr>
             </thead>
             <tbody>
-              <% @team.members.each do |member| %>
+              <% @team.members.order(:id).each do |member| %>
                 <tr>
                   <td><%= member.name %></td>
                   <td><%= link_to "Edit", edit_member_path(member.id) %></td>

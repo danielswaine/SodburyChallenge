@@ -8,6 +8,8 @@
 
   count = Hash.new(0);
   visited_checkpoints.each {|v| count[v] +=1 }
+
+  goals = @challenge.goals.joins(:checkpoint).order('checkpoints.number')
 %>
 
 <!--
@@ -21,7 +23,7 @@
         </tr>
       </thead>
       <tbody>
-        <% @challenge.goals.each do |goal| %>
+        <% goals.each do |goal| %>
           <tr>
             <td><%= goal.checkpoint.number %></td>
             <td><%= count[goal.checkpoint.number] %></td>
@@ -69,7 +71,7 @@ $(function () {
         text: 'Checkpoint'
       },
       categories: [
-        <% @challenge.goals.each do |goal| %>
+        <% goals.each do |goal| %>
           <%= goal.checkpoint.number.to_s %>,
         <% end %>
       ]
@@ -83,7 +85,7 @@ $(function () {
     },
     series: [{
         data: [
-          <% @challenge.goals.each do |goal| %>
+          <% goals.each do |goal| %>
             [<%= count[goal.checkpoint.number].to_s %>],
           <% end %>
         ]

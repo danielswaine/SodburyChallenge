@@ -6,7 +6,7 @@ class UsersController < ApplicationController
   before_action :check_not_admin, only: [:destroy]
 
   def index
-    @users = User.all
+    @users = User.order(:name)
   end
 
   def new

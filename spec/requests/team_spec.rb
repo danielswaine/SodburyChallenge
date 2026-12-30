@@ -76,6 +76,14 @@ RSpec.describe Team, type: :request do
           headings = rendered_page.all('.panel-title').map { |h| h.text.strip }
           expect(headings).to eq(['8 Hour - 13 June 2026', '5 Hour - 14 June 2025'])
         end
+
+        it 'lists the 5 hour challenge before the 8 hour one on the same date' do
+          create(:challenge, :eight_hour, date: Date.new(2026, 6, 13))
+          create(:challenge, date: Date.new(2026, 6, 13))
+          get teams_path(format: :html)
+          headings = rendered_page.all('.panel-title').map { |h| h.text.strip }
+          expect(headings).to eq(['5 Hour - 13 June 2026', '8 Hour - 13 June 2026'])
+        end
       end
 
       context 'when requested as a PDF' do
@@ -367,6 +375,30 @@ RSpec.describe Team, type: :request do
       it do
         get edit_team_path(team)
         expect(response.body).to include('Edit Team')
+      end
+
+      it 'lists the challenges newest first, then 5 hours before 8' do
+        old = create(:challenge, date: Date.new(2025, 6, 14))
+        create(:challenge, :eight_hour, date: Date.new(2026, 6, 13))
+        create(:challenge, date: Date.new(2026, 6, 13))
+        get edit_team_path(create(:team, challenge: old))
+        options = rendered_page.all('#team_challenge_id option').map(&:text)
+        expect(options).to eq(
+          [
+            'Sodbury Challenge 2026 (5 hours)',
+            'Sodbury Challenge 2026 (8 hours)',
+            'Sodbury Challenge 2025 (5 hours)'
+          ]
+        )
+      end
+
+      it 'keeps the members in the order they were added, even after one is edited' do
+        first = create(:member, team: team, name: 'Member A')
+        create(:member, team: team, name: 'Member B')
+        first.update!(name: 'Member Z')
+        get edit_team_path(team)
+        names = rendered_page.all('tbody td', text: /\AMember /).map(&:text)
+        expect(names).to eq(['Member Z', 'Member B'])
       end
 
       context 'when requested as PDF certificates' do

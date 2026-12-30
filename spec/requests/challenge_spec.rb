@@ -463,6 +463,18 @@ RSpec.describe Challenge, type: :request do
         expect(response).to show_page("#{challenge.time_allowed} Hour Challenge #{challenge.date.year} - Statistics")
       end
 
+      it 'lists the checkpoints and their visits by number' do
+        [30, 10, 20].each do |number|
+          create(:goal, challenge: challenge, checkpoint: create(:checkpoint, number: number))
+        end
+        create(:team, challenge: challenge, visited: '10, 20')
+        create(:team, challenge: challenge, visited: '20')
+        get statistics_path(challenge)
+        chart_js = response.body.gsub(/\s+/, '')
+        expect(chart_js).to include('categories:[10,20,30,]')
+        expect(chart_js).to include('data:[[1],[2],[0],]')
+      end
+
       context 'when no team has visited a checkpoint' do
         before do
           create(:goal, challenge: challenge)

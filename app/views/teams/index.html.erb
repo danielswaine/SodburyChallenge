@@ -8,7 +8,7 @@
 
 <% count = 1 %>
 <div class="panel-group" id="accordion" role="tablist" aria-multiselectable="true">
-  <% @challenges.order(date: :DESC).each_with_index do |challenge, idx| %>
+  <% @challenges.order(date: :desc, time_allowed: :asc).each_with_index do |challenge, idx| %>
     <div class="panel panel-default">
       <div class="panel-heading" role="tab" id="heading<%= idx %>">
         <h4 class="panel-title">
