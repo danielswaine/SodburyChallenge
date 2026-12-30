@@ -17,6 +17,10 @@ class Team < ApplicationRecord
       self.visited = visited_numbers.uniq.sort.join(', ')
     end
 
+    # Start from the scorer's choice. calculate_score then disqualifies the team if
+    # it finds a reason, such as finishing late.
+    self.disqualified = manually_disqualified?
+
     if visited.present?
       self.score = calculate_score
     elsif visited_in_database.present?
