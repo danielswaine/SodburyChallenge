@@ -15,8 +15,7 @@ module StaticPagesHelper
     scored, unscored = teams.partition(&:score)
 
     rows = scored.map do |team|
-      late = lateness_in_minutes(expected_finish_time(team), team.finish_time)
-      { name: team.name, score: team.score, minutes_late: late }
+      { name: team.name, score: team.score, minutes_late: team.minutes_late }
     end
     # Negative score, so the highest comes first.
     rows.sort_by! { |row| [-row[:score], row[:minutes_late], row[:name]] }

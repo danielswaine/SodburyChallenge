@@ -90,6 +90,24 @@ class Team < ApplicationRecord
     visited.to_s.split(',').map(&:to_i).reject(&:zero?)
   end
 
+  # The actual start time, or the planned one if the team hasn't started.
+  def start_time
+    actual_start_time.presence || planned_start_time
+  end
+
+  def expected_phone_in_time
+    time_after_start(challenge.time_allowed * 1800)
+  end
+
+  def expected_finish_time(extra: 0)
+    time_after_start(challenge.time_allowed * 3600 + extra)
+  end
+
+  # How late the team finished. Negative if it was early.
+  def minutes_late
+    lateness_in_minutes(expected_finish_time, finish_time)
+  end
+
   private
 
   # A blank time would count as 00:00 and give the wrong score.
@@ -143,7 +161,6 @@ class Team < ApplicationRecord
       disqualify
       total_points -= 30
     else
-      minutes_late = lateness_in_minutes(expected_finish_time, finish_time)
       disqualify if minutes_late >= 30
       total_points -= [minutes_late, 30].min if minutes_late > 0
     end
@@ -159,11 +176,18 @@ class Team < ApplicationRecord
     self.disqualified = true
   end
 
+  def time_after_start(seconds)
+    (Time.parse("#{challenge.date}T#{start_time}") + seconds).strftime('%R')
+  end
+
+  # The minutes since 00:00 of a 24-hour time.
   def time_to_i(time)
     hours, minutes = time.to_s.split(':').map(&:to_i)
     60 * hours.to_i + minutes.to_i
   end
 
+  # The minutes between two 24-hour times, assuming they're within 12 hours of
+  # each other.
   def lateness_in_minutes(intended_time, actual_time)
     lateness = time_to_i(actual_time) - time_to_i(intended_time)
     if lateness > 720
@@ -172,15 +196,5 @@ class Team < ApplicationRecord
       lateness += 1440
     end
     lateness
-  end
-
-  def expected_phone_in_time
-    start_time = Time.parse("#{challenge.date}T#{actual_start_time}")
-    (start_time + challenge.time_allowed * 1800).strftime('%R')
-  end
-
-  def expected_finish_time
-    start_time = Time.parse("#{challenge.date}T#{actual_start_time}")
-    (start_time + challenge.time_allowed * 3600).strftime('%R')
   end
 end

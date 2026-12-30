@@ -2,17 +2,17 @@ module TeamsHelper
 
   # Returns the most accurate start time of a team.
   def start_time(team)
-    has_started?(team) ? team.actual_start_time : team.planned_start_time
+    team.start_time
   end
 
   # Returns the most accurate phone-in time for a team.
   def phone_in_time(team)
-    has_phoned_in?(team) ? team.phone_in_time : expected_phone_in_time(team)
+    has_phoned_in?(team) ? team.phone_in_time : team.expected_phone_in_time
   end
 
   # Returns the most accurate finish time of a team.
   def finish_time(team)
-    has_finished?(team) ? team.finish_time : expected_finish_time(team)
+    has_finished?(team) ? team.finish_time : team.expected_finish_time
   end
 
   # Returns a string representing the current status of a team.
@@ -74,7 +74,7 @@ module TeamsHelper
   # Returns true if a team finished over 30 minutes late.
   def finished_late?(team)
     if has_finished? team
-      lateness_in_minutes(expected_finish_time(team), team.finish_time) >= 30
+      team.minutes_late >= 30
     end
   end
 
@@ -90,40 +90,9 @@ module TeamsHelper
     end
   end
 
-  # Takes a 24-hour time string and returns the number of minutes since 00:00.
-  def time_to_i(time)
-    hours, minutes = time.to_s.split(':').map(&:to_i)
-    60 * hours.to_i + minutes.to_i
-  end
-
-  # Returns the number of minutes between two 24-hour time strings, assuming
-  # that they are within 12 hours of each other.
-  def lateness_in_minutes(intended_time, actual_time)
-    lateness = time_to_i(actual_time) - time_to_i(intended_time)
-    if lateness > 720
-      lateness -= 1440
-    elsif lateness < -720
-      lateness += 1440
-    end
-    lateness
-  end
-
-  # Returns the expected phone-in time of a team.
-  def expected_phone_in_time(team)
-    started_at = Time.parse("#{team.challenge.date}T#{start_time(team)}")
-    (started_at + team.challenge.time_allowed * 1800).strftime("%R")
-  end
-
-  # Returns the expected finish time of a team.
-  def expected_finish_time(team)
-    started_at = Time.parse("#{team.challenge.date}T#{start_time(team)}")
-    (started_at + team.challenge.time_allowed * 3600).strftime("%R")
-  end
-
   # Returns expected finish time + 30 minutes for public view
   def expected_finish_time_with_padding(team)
-    started_at = Time.parse("#{team.challenge.date}T#{start_time(team)}")
-    (started_at + team.challenge.time_allowed * 3600 + 30.minutes).strftime("%R")
+    team.expected_finish_time(extra: 30.minutes)
   end
 
 end

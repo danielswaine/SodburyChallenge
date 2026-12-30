@@ -685,4 +685,28 @@ RSpec.describe Team, type: :model do
       end
     end
   end
+
+  describe '#minutes_late' do
+    def minutes_late(start, finish)
+      challenge = build_stubbed(:challenge) # 5 hours
+      build_stubbed(:team, challenge: challenge, actual_start_time: start, finish_time: finish).minutes_late
+    end
+
+    it { expect(minutes_late('18:00', '23:00')).to eq(0) }
+    it { expect(minutes_late('18:00', '22:45')).to eq(-15) }
+    it { expect(minutes_late('18:00', '23:10')).to eq(10) }
+
+    it 'allows for a late finish after midnight' do
+      expect(minutes_late('18:30', '00:10')).to eq(40)
+    end
+
+    it 'allows for an early finish before midnight' do
+      expect(minutes_late('19:10', '23:50')).to eq(-20)
+    end
+
+    it 'goes by the actual start time, not the planned one' do
+      team = build_stubbed(:team, planned_start_time: '18:00', actual_start_time: '18:20', finish_time: '23:20')
+      expect(team.minutes_late).to eq(0)
+    end
+  end
 end

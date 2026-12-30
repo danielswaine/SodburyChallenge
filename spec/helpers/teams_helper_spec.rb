@@ -418,33 +418,4 @@ RSpec.describe TeamsHelper, type: :helper do
       expect(is_current_year(challenge)).to eq(nil)
     end
   end
-
-  describe '#lateness_in_minutes' do
-    hour = 1
-    minutes = 10
-    result = 10
-
-    16.times do
-      time = format('%<hour>02d:%<minutes>01d', hour: hour, minutes: minutes)
-      returned = (Time.parse('01:00') - Time.parse(time)) / 1.minute
-      if returned > 720
-        returned -= 1440
-      elsif returned < -720
-        returned += 1440
-      end
-
-      it 'returns number of minutes between 01:00 and ' + time do
-        expect(lateness_in_minutes('01:00', time)).to eq(-returned)
-      end
-
-      it 'returns number of minutes between ' + time + ' 01:00' do
-        expect(lateness_in_minutes(time, '01:00')).to eq(returned)
-      end
-
-      minutes += 5
-      minutes = 10 unless minutes < 59
-      hour += 1
-      result += 65
-    end
-  end
 end
