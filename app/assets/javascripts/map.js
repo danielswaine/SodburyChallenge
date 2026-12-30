@@ -23,18 +23,15 @@ function updateMap() {
     $.each(data.locations || [], function (_, value) {
       route = value.route
       value = value.latest
-      ts = new Date(value.timestamp).toLocaleString('en-GB', { timeZone: 'Europe/London' })
+      var ts = new Date(value.timestamp).toLocaleString('en-GB', { timeZone: 'Europe/London' })
 
-      table.append('<tr>' +
-                    '<td>' + value.team_number + '</td>' +
-                    '<td>' + ts + '</td>' +
-                    '<td>' + value.latitude + '</td>' +
-                    '<td>' + value.longitude + '</td>' +
-                    '<td>' + value.speed + '</td>' +
-                    '<td>' + value.battery + '</td>' +
-                    '<td>' + value.rssi + '</td>' +
-                    '<td>' + value.mobile_number + '</td>' +
-                  '</tr>')
+      /* text() shows a tracker's data as it is, even if it contains HTML. */
+      var row = $('<tr>').appendTo(table)
+      var cells = [
+        value.team_number, ts, value.latitude, value.longitude,
+        value.speed, value.battery, value.rssi, value.mobile_number
+      ]
+      cells.forEach(function (cell) { $('<td>').text(cell).appendTo(row) })
 
       var position = {
         lat: parseFloat(value.latitude),
@@ -89,7 +86,7 @@ function updateMap() {
       var position = gridref2latlon(value.grid_reference.toString())
 
       info += '<b>Grid Ref:</b> ' + value.grid_reference + '<br>'
-      info += '<b>Description:</b> ' + value.description + '<br>'
+      info += '<b>Description:</b> ' + escapeHtml(value.description) + '<br>'
 
       info += value.points_value.map(function (e) {
         var start = e.start ? ' (Start)' : ''
@@ -105,6 +102,10 @@ function updateMap() {
       index++
     })
   })
+}
+
+function escapeHtml(text) {
+  return $('<div>').text(text).html()
 }
 
 function routeDot(pos, time) {
@@ -166,9 +167,9 @@ function gridref2latlon(gridref) {
   var easting = '3' + split[0] + '0'
   var northing = '1' + split[1] + '0'
 
-  osgb = new GT_OSGB()
+  var osgb = new GT_OSGB()
   osgb.setGridCoordinates(easting, northing)
-  wgs84 = osgb.getWGS84()
+  var wgs84 = osgb.getWGS84()
 
   return {
     lat: wgs84.latitude,
