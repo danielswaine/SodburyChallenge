@@ -551,11 +551,18 @@ RSpec.describe Team, type: :model do
     end
 
     context 'when visited is cleared after scoring' do
-      it 'clears the score',
-         skip: 'Bug: the score is only worked out when visited is present, so the old score stays' do
+      it 'clears the score' do
         score_team(visited: compulsory + goals)
         team.update!(visited: '')
         expect(team.reload.score).to be_nil
+      end
+    end
+
+    context 'when a team has a score but never had any visited checkpoints' do
+      it 'keeps the score when something else is saved' do
+        team.update_columns(score: 75, visited: nil)
+        team.update!(name: 'Renamed Team')
+        expect(team.reload.score).to eq(75)
       end
     end
   end

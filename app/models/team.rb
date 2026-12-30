@@ -18,7 +18,11 @@ class Team < ApplicationRecord
       self.visited = visited.split(',').map(&:to_i).uniq.sort.to_s.tr('[]', '')
     end
 
-    self.score = calculate_score unless visited.to_s.empty?
+    if visited.present?
+      self.score = calculate_score
+    elsif visited_in_database.present?
+      self.score = nil # visited has just been cleared
+    end
   end
 
   validates :name, presence: true
