@@ -102,18 +102,8 @@ prawn_document(page_size: 'A4') do |pdf|
     }
   )
 
-  bonuses = [
-    @challenge.bonus_one.to_s,
-    @challenge.bonus_two.to_s,
-    @challenge.bonus_three.to_s,
-    @challenge.bonus_four.to_s,
-    @challenge.bonus_five.to_s
-  ]
-
-  bonuses.each.with_index(1) do |bonus, idx|
-    unless bonus.empty?
-      bonus = eval(bonus)
-
+  @challenge.bonuses.each.with_index(1) do |bonus, idx|
+    if bonus
       pdf.table(
         if bonus[:visit].is_a?(Array) # Bonus based on specific checkpoints.
           [[

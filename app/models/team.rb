@@ -92,15 +92,7 @@ class Team < ApplicationRecord
     end
 
     # Points from achieving checkpoint bonuses
-    bonuses = [
-      eval(challenge.bonus_one.to_s),
-      eval(challenge.bonus_two.to_s),
-      eval(challenge.bonus_three.to_s),
-      eval(challenge.bonus_four.to_s),
-      eval(challenge.bonus_five.to_s)
-    ]
-
-    bonuses.each do |bonus|
+    challenge.bonuses.each do |bonus|
       succeeded = false
       if bonus && bonus[:visit].is_a?(Array) # Bonus based on specific checkpoints.
         succeeded = bonus[:visit].reduce(true) do |memo, checkpoint_number|
