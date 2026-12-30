@@ -6,6 +6,6 @@ FactoryBot.define do
 
     password_confirmation { password }
 
-    trait(:admin) { admin true }
+    trait(:admin) { admin { true } }
   end
 end
