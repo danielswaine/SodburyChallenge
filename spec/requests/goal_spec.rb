@@ -52,6 +52,14 @@ RSpec.describe Goal, type: :request do
           expect(Goal.count).to eq(0)
           expect(response).to show_page('New Goal')
         end
+
+        it 'shows one error for each missing field' do
+          post goals_path, params: { goal: { points_value: '' } }
+          errors = rendered_page.all('#error_explanation li').map(&:text)
+          expect(errors).to contain_exactly(
+            'Challenge must exist', 'Checkpoint must exist', "Points value can't be blank"
+          )
+        end
       end
 
       context 'with valid information' do

@@ -125,8 +125,6 @@ RSpec.describe Team, type: :model do
       end
     end
 
-    it { is_expected.to validate_presence_of(:challenge_id) }
-
     context 'when given a new group' do
       it do
         is_expected.to define_enum_for(:group).with_values(groups)

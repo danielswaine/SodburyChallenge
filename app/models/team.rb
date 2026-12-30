@@ -42,8 +42,6 @@ class Team < ApplicationRecord
     }
   )
 
-  validates :challenge_id, presence: true
-
   validates :group, presence: true,
                     inclusion: { in: Team.groups.keys }
 

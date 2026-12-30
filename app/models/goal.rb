@@ -2,11 +2,8 @@ class Goal < ApplicationRecord
   belongs_to :challenge
   belongs_to :checkpoint
 
-  validates :challenge_id, presence: true
-
   validates(
     :checkpoint_id,
-    presence: true,
     uniqueness: {
       message: 'already exists on this challenge.',
       scope: :challenge_id

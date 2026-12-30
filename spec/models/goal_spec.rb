@@ -10,10 +10,6 @@ RSpec.describe Goal, type: :model do
   end
 
   describe 'validations' do
-    it { is_expected.to validate_presence_of(:challenge_id) }
-
-    it { is_expected.to validate_presence_of(:checkpoint_id) }
-
     context 'when given a new points value' do
       it do
         should validate_numericality_of(:points_value)
