@@ -13,6 +13,7 @@
 
       <%= f.label :visited, "Visited Checkpoints" %>
       <%= f.text_area :visited, placeholder: "e.g. 54, 64, 8, 48, 21", class: 'form-control' %>
+      <p class="help-block">Enter 0 if the team didn't visit any checkpoints.</p>
 
       <%= f.label :manually_disqualified, "Disqualified for another reason?" %>
       <%= f.select :manually_disqualified, options_for_select([["No", false], ["Yes", true]], f.object.manually_disqualified), { }, { class: 'form-control' } %>

@@ -223,6 +223,11 @@ RSpec.describe TeamsHelper, type: :helper do
         )
         expect(reason_for_disqualification(team)).to eq('Dropped out')
       end
+
+      it %(returns "Dropped out" when it visited no checkpoints) do
+        team.update!(visited: '0', actual_start_time: '18:00', phone_in_time: '20:30', dropped_out: true)
+        expect(reason_for_disqualification(team)).to eq('Dropped out')
+      end
     end
 
     context 'when the team is not disqualified' do

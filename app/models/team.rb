@@ -13,7 +13,7 @@ class Team < ApplicationRecord
   before_save do
     self.name = name.titleize
 
-    if visited
+    if visited && visited.strip != '0'
       self.visited = visited_numbers.uniq.sort.join(', ')
     end
 
@@ -67,22 +67,38 @@ class Team < ApplicationRecord
 
   validates_each :visited do |record, attr, value|
     unless value.to_s.empty?
-      if value =~ /\A *([1-9][0-9]* *, *)*[1-9][0-9]* *\z/
+      if value.strip == '0'
+        # The team didn't visit any checkpoints. (Blank means not scored yet.)
+      elsif value =~ /\A *([1-9][0-9]* *, *)*[1-9][0-9]* *\z/
         # Valid checkpoint list.
       elsif value =~ /[^0-9, ]/
         record.errors.add(attr, 'checkpoints list contains invalid characters')
+      elsif value.split(',').any? { |number| number.strip == '0' }
+        record.errors.add(attr, "checkpoints can only include 0 on its own, for a team that didn't visit any")
       else
         record.errors.add(attr, 'checkpoints must be a comma-separated list')
       end
     end
   end
 
-  # The numbers of the checkpoints the team visited.
+  # Only checked when the list changes, so that a team's other details can still
+  # be edited if an old list has a number that isn't a goal.
+  validate :visited_checkpoints_are_goals, if: :visited_changed?
+
+  # The numbers of the checkpoints the team visited, leaving out the 0 that
+  # means it didn't visit any.
   def visited_numbers
-    visited.to_s.split(',').map(&:to_i)
+    visited.to_s.split(',').map(&:to_i).reject(&:zero?)
   end
 
   private
+
+  def visited_checkpoints_are_goals
+    return if challenge.nil? || errors[:visited].any?
+
+    unknown = visited_numbers.uniq - challenge.goals.map { |goal| goal.checkpoint.number }
+    errors.add(:visited, "checkpoints not in this challenge: #{unknown.join(', ')}") if unknown.any?
+  end
 
   def calculate_score
     total_points = 30 # All teams start with 30 points.

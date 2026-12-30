@@ -456,7 +456,9 @@ RSpec.describe Challenge, type: :request do
           create(:team, challenge: challenge, visited: "#{first}, #{second}")
           create(:team, challenge: challenge, visited: first.to_s)
           # Visits from another challenge must not be counted
-          create(:team, challenge: create(:challenge), visited: numbers.join(', '))
+          other = create(:challenge)
+          checkpoints.each { |cp| create(:goal, challenge: other, checkpoint: cp) }
+          create(:team, challenge: other, visited: numbers.join(', '))
 
           get statistics_path(challenge)
         end
