@@ -79,6 +79,12 @@ RSpec.describe KoreWebhookAuthentication do
       expect { described_class.new(app, secret, '/receive/sms') }
         .to raise_error(KeyError, /TWILIO_APP_TOKEN/)
     end
+
+    it 'refuses to start with an empty TWILIO_APP_TOKEN' do
+      ENV['TWILIO_APP_TOKEN'] = ''
+      expect { described_class.new(app, secret, '/receive/sms') }
+        .to raise_error(KeyError, /TWILIO_APP_TOKEN/)
+    end
   end
 
   describe 'requests to other paths' do
@@ -88,8 +94,8 @@ RSpec.describe KoreWebhookAuthentication do
       expect(@app_called).to eq(true)
     end
 
-    it 'passes webhook requests with a different token to the app' do
-      status, = call(request_env(path: '/receive/sms/another-token'))
+    it 'passes on paths that only start like the webhook' do
+      status, = call(request_env(path: '/receive/smsother'))
       expect(status).to eq(200)
       expect(@app_called).to eq(true)
     end
@@ -127,6 +133,19 @@ RSpec.describe KoreWebhookAuthentication do
 
     context 'when the body was changed after signing' do
       let(:env) { request_env(signature: sign('Payload=9,9,9')) }
+      it_behaves_like 'an unauthorized request'
+    end
+
+    # Rails routes these to the webhook too.
+    ['/receive/sms/test-token/', '/receive/sms/test-token.json', '/receive//sms/test-token'].each do |path|
+      context "without a signature, sent to #{path}" do
+        let(:env) { request_env(path: path) }
+        it_behaves_like 'an unauthorized request'
+      end
+    end
+
+    context 'without a signature, for a different token' do
+      let(:env) { request_env(path: '/receive/sms/another-token') }
       it_behaves_like 'an unauthorized request'
     end
 

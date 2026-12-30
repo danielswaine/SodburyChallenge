@@ -1,5 +1,6 @@
 class MessagesController < ApplicationController
-  skip_before_action :verify_authenticity_token, if: :valid_token?
+  skip_before_action :verify_authenticity_token
+  before_action :require_valid_token
 
   PAYLOAD_FIELD_COUNT = 11
 
@@ -18,8 +19,13 @@ class MessagesController < ApplicationController
 
   private
 
+  def require_valid_token
+    head :forbidden unless valid_token?
+  end
+
   def valid_token?
-    params[:token] == ENV['TWILIO_APP_TOKEN']
+    expected = ENV['TWILIO_APP_TOKEN'].to_s
+    expected.present? && ActiveSupport::SecurityUtils.secure_compare(params[:token].to_s, expected)
   end
 
   def create_params_from_webhook_data(data)

@@ -9,6 +9,14 @@ RSpec.describe SessionsHelper, type: :helper do
       helper.log_in(user)
       expect(helper.session[:user_id]).to eq(user.id)
     end
+
+    it 'clears everything else in the session except the page to return to' do
+      helper.session[:planted] = 'value'
+      helper.session[:forwarding_url] = 'http://test.host/teams'
+      helper.log_in(user)
+      expect(helper.session[:planted]).to be_nil
+      expect(helper.session[:forwarding_url]).to eq('http://test.host/teams')
+    end
   end
 
   describe '#current_user' do
@@ -59,7 +67,12 @@ RSpec.describe SessionsHelper, type: :helper do
     before do
       helper.log_in(user)
       helper.current_user
+      helper.session[:other] = 'value'
       helper.log_out
+    end
+
+    it 'clears the rest of the session' do
+      expect(helper.session[:other]).to be_nil
     end
 
     it 'removes the user id from the session' do

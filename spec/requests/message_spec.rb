@@ -109,11 +109,34 @@ RSpec.describe 'Messages SMS webhook', type: :request do
     end
 
     context 'with invalid token' do
-      it 'is rejected with 403 and creates nothing',
-         skip: 'Bug: the token only skips CSRF; wrong tokens are not rejected' do
-        post "/receive/sms/wrong-token", params: { Payload: 'a b c d e f g h i j k' }
+      it 'is rejected with 403 and creates nothing' do
+        expect { post '/receive/sms/wrong-token', params: { Payload: valid_parts.join(' ') } }
+          .not_to change(Message, :count)
         expect(response).to have_http_status(:forbidden)
-        expect(Message.count).to eq 0
+      end
+    end
+
+    context 'when TWILIO_APP_TOKEN is not set' do
+      it 'rejects every token' do
+        ENV.delete('TWILIO_APP_TOKEN')
+
+        expect { post_sms(valid_parts) }.not_to change(Message, :count)
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+
+    context 'with CSRF protection on, as in production' do
+      around do |example|
+        original = ActionController::Base.allow_forgery_protection
+        ActionController::Base.allow_forgery_protection = true
+        example.run
+      ensure
+        ActionController::Base.allow_forgery_protection = original
+      end
+
+      it 'accepts a valid token without a CSRF token' do
+        expect { post_sms(valid_parts) }.to change(Message, :count).by(1)
+        expect(response).to have_http_status(:ok)
       end
     end
   end

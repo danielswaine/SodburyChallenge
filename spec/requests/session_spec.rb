@@ -42,6 +42,15 @@ RSpec.describe SessionsController, type: :request do
       end
     end
 
+    context 'with a session from before logging in' do
+      it 'starts a new session' do
+        get teams_path
+        old_id = session.id.public_id
+        log_in_with(user.email, user.password)
+        expect(session.id.public_id).not_to eq(old_id)
+      end
+    end
+
     context 'with an incorrect password' do
       before { log_in_with(user.email, 'not the password') }
 

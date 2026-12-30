@@ -43,9 +43,8 @@ Rails.application.configure do
   # remember HSTS for months, so only turn this on if every subdomain is served over HTTPS.
   config.ssl_options = { hsts: { subdomains: false } }
 
-  # Use the lowest log level to ensure availability of diagnostic information
-  # when problems arise.
-  config.log_level = :debug
+  # Not :debug, which logs every query with its values (names, email addresses, phone numbers).
+  config.log_level = :info
 
   # Prepend all log lines with the following tags.
   config.log_tags = [ :request_id ]

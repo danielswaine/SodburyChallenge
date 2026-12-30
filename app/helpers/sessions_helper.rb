@@ -1,7 +1,12 @@
 module SessionsHelper
 
-  # Logs in the given user.
+  # Logs in the given user. Starts a new session first, so nothing planted in
+  # the old one (such as a known CSRF token) carries over. Only the page to
+  # return to is kept.
   def log_in(user)
+    forwarding_url = session[:forwarding_url]
+    request.reset_session
+    session[:forwarding_url] = forwarding_url if forwarding_url
     session[:user_id] = user.id
   end
 
@@ -24,7 +29,7 @@ module SessionsHelper
 
   # Logs out the current user.
   def log_out
-    session.delete(:user_id)
+    request.reset_session
     @current_user = nil
   end
 
