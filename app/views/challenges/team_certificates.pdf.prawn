@@ -8,7 +8,7 @@ prawn_document(page_size: "A4") do |pdf|
 
     pdf.start_new_page unless idx == 0
     
-    challenge.teams.each_with_index do |team, idx1|
+    challenge.teams.order(:planned_start_time).each_with_index do |team, idx1|
 
       pdf.start_new_page unless idx1 == 0
 

@@ -161,6 +161,15 @@ RSpec.describe Challenge, type: :request do
             get challenge_path(challenge, format: :pdf)
             expect(response).to be_pdf
           end
+
+          it 'lists the start, then compulsory, then other checkpoints, each by number' do
+            checkpoint = ->(number) { create(:checkpoint, number: number, grid_reference: "1000-00#{number}") }
+            [30, 10].each { |number| create(:goal, challenge: challenge, checkpoint: checkpoint[number]) }
+            [25, 20].each { |number| create(:goal, :compulsory, challenge: challenge, checkpoint: checkpoint[number]) }
+            create(:goal, :start_point, challenge: challenge, checkpoint: checkpoint[40])
+            get challenge_path(challenge, format: :pdf)
+            expect(pdf_text.grep(/\A1000-/)).to eq(%w[1000-0040 1000-0020 1000-0025 1000-0010 1000-0030])
+          end
         end
       end
 
@@ -245,6 +254,16 @@ RSpec.describe Challenge, type: :request do
         get team_certificates_path(five_today, date: Date.today, format: :pdf)
         expect(pdf_text).to include('Five Hour Team', 'Eight Hour Team')
         expect(pdf_text).not_to include('Yesterday Team')
+      end
+
+      it 'puts the 5 hour teams first, each challenge in start time order' do
+        eight_hour = create(:challenge, :eight_hour, date: challenge.date)
+        create(:team, challenge: eight_hour, name: 'Team D', planned_start_time: '18:30')
+        create(:team, challenge: eight_hour, name: 'Team C', planned_start_time: '18:00')
+        create(:team, challenge: challenge, name: 'Team B', planned_start_time: '19:30')
+        create(:team, challenge: challenge, name: 'Team A', planned_start_time: '19:00')
+        get team_certificates_path(challenge, date: challenge.date, format: :pdf)
+        expect(pdf_text.grep(/\ATeam /)).to eq(['Team A', 'Team B', 'Team C', 'Team D'])
       end
 
       it 'downloads pdf' do

@@ -8,7 +8,7 @@ prawn_document(page_size: 'A4') do |pdf|
   pdf.line_width 10
   pdf.stroke_color '473061'
 
-  @team.members.each_with_index do |member, idx|
+  @team.members.order(:id).each_with_index do |member, idx|
     pdf.start_new_page unless idx.zero?
 
     # Page Border

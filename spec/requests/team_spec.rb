@@ -376,6 +376,14 @@ RSpec.describe Team, type: :request do
           expect(response).to be_pdf
         end
 
+        it 'keeps the members in the order they were added, even after one is edited' do
+          first = create(:member, team: team, name: 'Member A')
+          create(:member, team: team, name: 'Member B')
+          first.update!(name: 'Member Z')
+          get edit_team_path(team, format: :pdf)
+          expect(pdf_text.grep(/\AMember /)).to eq(['Member Z', 'Member B'])
+        end
+
         context 'when the team has no members' do
           it 'redirects to the team saying no members have been added' do
             get edit_team_path(team, format: :pdf)

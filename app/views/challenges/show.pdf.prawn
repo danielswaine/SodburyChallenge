@@ -34,7 +34,9 @@ prawn_document(page_size: 'A4') do |pdf|
 
   unless @goals.empty?
     pdf.table(
-      @goals.order(start_point: :desc, compulsory: :desc).map do |goal|
+      @goals.joins(:checkpoint)
+            .order(start_point: :desc, compulsory: :desc)
+            .order('checkpoints.number').map do |goal|
         [
           get_type(goal),
           goal.checkpoint.number,

@@ -48,7 +48,7 @@ class ChallengesController < ApplicationController
   end
 
   def team_certificates
-    @challenges = Challenge.where(date: params[:date])
+    @challenges = Challenge.on_date(params[:date])
     respond_to do |format|
       format.pdf do # team_certificates.pdf.prawn
         unless Team.on_date(params[:date]).exists?
