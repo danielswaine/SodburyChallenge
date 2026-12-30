@@ -102,6 +102,20 @@ RSpec.describe Challenge, type: :model do
     end
   end
 
+  describe '#visits_by_checkpoint' do
+    it 'counts the teams that visited each checkpoint, in number order' do
+      challenge = create(:challenge)
+      [30, 10, 20].each do |number|
+        create(:goal, challenge: challenge, checkpoint: create(:checkpoint, number: number))
+      end
+      create(:team, challenge: challenge, visited: '10, 20')
+      create(:team, challenge: challenge, visited: '20')
+      create(:team, challenge: challenge, visited: '0')
+      create(:team, challenge: challenge)
+      expect(challenge.visits_by_checkpoint.to_a).to eq([[10, 1], [20, 2], [30, 0]])
+    end
+  end
+
   describe '.goals_by_checkpoint' do
     it 'groups the goals of every challenge on the date by checkpoint' do
       date = Date.today

@@ -78,6 +78,13 @@ class Challenge < ApplicationRecord
     end
   end
 
+  # How many teams visited each checkpoint, in number order, e.g. { 4 => 11, 6 => 6 }
+  def visits_by_checkpoint
+    visits = teams.flat_map(&:visited_numbers).tally
+    numbers = goals.joins(:checkpoint).order('checkpoints.number').pluck('checkpoints.number')
+    numbers.to_h { |number| [number, visits.fetch(number, 0)] }
+  end
+
   private
 
   def parse_bonus(text)
