@@ -2,7 +2,9 @@ ENV['RAILS_ENV'] ||= 'test'
 
 # Test Coverage Report (report found in coverage/index.html)
 require 'simplecov'
-SimpleCov.start 'rails'
+SimpleCov.start 'rails' do
+  enable_coverage :branch # also check that both sides of each `if` are tested
+end
 
 require File.expand_path('../../config/environment', __FILE__)
 
