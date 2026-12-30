@@ -84,6 +84,15 @@ RSpec.describe Checkpoint, type: :request do
             get checkpoints_path(format: :pdf)
             expect(response).to be_pdf
           end
+
+          it 'lists the checkpoints by number, with their details' do
+            create(:checkpoint, number: 20, grid_reference: '1000-0020', description: 'Old stile')
+            create(:checkpoint, number: 10, grid_reference: '1000-0010', description: 'Road bridge')
+            get checkpoints_path(format: :pdf)
+            expect(pdf_text.last(6)).to eq(
+              ['10', '1000-0010', 'Road bridge', '20', '1000-0020', 'Old stile']
+            )
+          end
         end
       end
     end

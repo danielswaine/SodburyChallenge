@@ -16,6 +16,11 @@ module RequestHelpers
     PDF::Inspector::Text.analyze(response.body).strings
   end
 
+  # The text of a PDF response page by page, e.g. pdf_pages.last for the last page.
+  def pdf_pages
+    PDF::Inspector::Page.analyze(response.body).pages.map { |page| page[:strings] }
+  end
+
   # Asserts the response redirects to +path+, follows the redirect and checks
   # the flash, e.g.
   #   expect_redirect_with_flash(challenges_path, success: 'Challenge deleted.')

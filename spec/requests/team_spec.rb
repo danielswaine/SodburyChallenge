@@ -93,6 +93,16 @@ RSpec.describe Team, type: :request do
           expect(response).to be_pdf
         end
 
+        it 'lists the teams by start time, with their phone in and finish times' do
+          create(:team, challenge: challenge, name: 'Late Team', planned_start_time: '18:30')
+          create(:team, challenge: challenge, name: 'Early Team', planned_start_time: '18:00')
+          get teams_path(date: challenge.date, format: :pdf)
+          expect(pdf_text.last(10)).to eq(
+            ['1', 'Early Team', '18:00', '20:30', '23:00',
+             '2', 'Late Team', '18:30', '21:00', '23:30']
+          )
+        end
+
         context 'when there are no teams on that date' do
           it 'redirects to teams saying no teams have been added' do
             get teams_path(date: challenge.date, format: :pdf)
@@ -107,6 +117,16 @@ RSpec.describe Team, type: :request do
         create(:team, challenge: challenge)
         get public_times_path(date: challenge.date, format: :pdf)
         expect(response).to be_pdf
+      end
+
+      it 'allows an extra 30 minutes for each finish, and leaves out the phone in times' do
+        create(:team, challenge: challenge, name: 'Late Team', planned_start_time: '18:30')
+        create(:team, challenge: challenge, name: 'Early Team', planned_start_time: '18:00')
+        get public_times_path(date: challenge.date, format: :pdf)
+        expect(pdf_text.last(8)).to eq(
+          ['1', 'Early Team', '18:00', '23:30',
+           '2', 'Late Team', '18:30', '00:00']
+        )
       end
 
       context 'when there are no teams on that date' do

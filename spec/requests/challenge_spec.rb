@@ -170,6 +170,39 @@ RSpec.describe Challenge, type: :request do
             get challenge_path(challenge, format: :pdf)
             expect(pdf_text.grep(/\A1000-/)).to eq(%w[1000-0040 1000-0020 1000-0025 1000-0010 1000-0030])
           end
+
+          it "shows the title, each checkpoint's details and the finish" do
+            checkpoint = create(:checkpoint, number: 20, grid_reference: '1000-0020')
+            create(:goal, :compulsory, challenge: challenge, checkpoint: checkpoint, points_value: 50)
+            get challenge_path(challenge, format: :pdf)
+            expect(pdf_text.first).to eq("Sodbury Challenge #{challenge.date.year} - 5 Hour")
+            expect(pdf_text.join('|')).to include('Compulsory|20|1000-0020|50|Finish (Scout Hut)|-|7275-8265|-')
+          end
+
+          it 'explains each bonus, leaving the start out of the number of checkpoints' do
+            challenge.update!(bonus_one: '{ visit: 2, value: 15 }', bonus_three: '{ visit: [4, 5, 6], value: 20 }')
+            create(:goal, :start_point, challenge: challenge)
+            create_list(:goal, 3, challenge: challenge)
+            get challenge_path(challenge, format: :pdf)
+            expect(pdf_text.grep(/\ABonus \d/)).to eq(
+              [
+                'Bonus 1 - visiting 2 out of 3 checkpoints = 15 points',
+                'Bonus 3 - visiting checkpoints 4, 5 and 6 = 20 points'
+              ]
+            )
+          end
+
+          it 'puts the points calculation on its own page for 8 hours only' do
+            eight_hour = create(:challenge, :eight_hour)
+            [challenge, eight_hour].each { |c| create(:goal, challenge: c) }
+
+            get challenge_path(challenge, format: :pdf)
+            expect(pdf_pages.size).to eq(1)
+
+            get challenge_path(eight_hour, format: :pdf)
+            expect(pdf_pages.size).to eq(2)
+            expect(pdf_pages.last.first).to eq('Points Calculation')
+          end
         end
       end
 
@@ -186,6 +219,28 @@ RSpec.describe Challenge, type: :request do
         create(:goal, challenge: challenge)
         get clipper_path(challenge, format: :pdf)
         expect(response).to be_pdf
+      end
+
+      it 'lists the checkpoints by number, without the start' do
+        [30, 10, 20].each do |number|
+          create(:goal, challenge: challenge, checkpoint: create(:checkpoint, number: number))
+        end
+        create(:goal, :start_point, challenge: challenge, checkpoint: create(:checkpoint, number: 5))
+        get clipper_path(challenge, format: :pdf)
+
+        # The page has several copies of the clipper, one under another.
+        numbers = pdf_pages.first.grep(/\A\d+\z/)
+        expect(numbers.first(3)).to eq(%w[10 20 30])
+        expect(numbers).not_to include('5')
+      end
+
+      it "has spaces for the team's details on the second page" do
+        create(:goal, challenge: challenge)
+        get clipper_path(challenge, format: :pdf)
+        expect(pdf_pages.size).to eq(2)
+        expect(pdf_pages.last.first(6)).to eq(
+          ['Team Number:', 'Team Name:', 'Start Time:', 'Due Phone In Time:', 'Due Finish Time:', 'Actual Finish Time:']
+        )
       end
 
       context 'with no goals or start points' do
@@ -224,6 +279,18 @@ RSpec.describe Challenge, type: :request do
           create(:goal, challenge: challenge)
           get master_list_path(challenge, date: challenge.date, format: :pdf)
           expect(response).to be_pdf
+        end
+
+        it "shows each checkpoint once, with both challenges' points" do
+          eight_hour = create(:challenge, :eight_hour, date: challenge.date)
+          checkpoint = create(:checkpoint, number: 20, grid_reference: '1000-0020', description: 'Old stile')
+          create(:goal, challenge: challenge, checkpoint: checkpoint, points_value: 10)
+          create(:goal, :compulsory, challenge: eight_hour, checkpoint: checkpoint, points_value: 50)
+          get master_list_path(challenge, date: challenge.date, format: :pdf)
+          # Joined, as the points can wrap onto a second line.
+          expect(pdf_text.join(' ').squish).to end_with(
+            'Description 20 5hr (10), 8hr Comp (50) 1000-0020 Old stile'
+          )
         end
       end
 
