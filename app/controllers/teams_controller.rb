@@ -61,7 +61,11 @@ class TeamsController < ApplicationController
   # PATCH /teams/:id/score
   def update_score
     if @team.update(team_params)
-      flash[:success] = 'Team score saved.'
+      if @team.score
+        flash[:success] = 'Team score saved.'
+      else
+        flash[:warning] = "#{@team.name} still needs scoring. Enter its checkpoints, or 0 if it didn't visit any."
+      end
       redirect_to teams_path
     else
       render 'score'

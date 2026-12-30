@@ -235,6 +235,17 @@ RSpec.describe Team, type: :request do
         end
       end
 
+      context 'without any checkpoints' do
+        it 'warns that the team still needs scoring' do
+          team.update!(actual_start_time: '18:00', phone_in_time: '20:30', finish_time: '23:00')
+          patch score_team_path(team), params: { team: { visited: '' } }
+          expect_redirect_with_flash(
+            teams_path,
+            warning: "#{team.name} still needs scoring. Enter its checkpoints, or 0 if it didn't visit any."
+          )
+        end
+      end
+
       context 'with invalid information' do
         it 'does not allow team to be scored' do
           team.update(
@@ -275,7 +286,7 @@ RSpec.describe Team, type: :request do
             forgot_to_phone_in: true,
             finish_time: '23:00'
           )
-          patch score_team_path(team), params: { team: { visted: '1, 2, 3' } }
+          patch score_team_path(team), params: { team: { visited: visited } }
           expect_redirect_with_flash(teams_path, success: 'Team score saved.')
         end
       end
