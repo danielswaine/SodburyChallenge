@@ -649,6 +649,29 @@ RSpec.describe Team, type: :model do
       end
     end
 
+    context 'when a time is removed after scoring' do
+      before { score_team(visited: compulsory + goals) }
+
+      it 'clears the score, whichever time it is' do
+        %i[actual_start_time phone_in_time finish_time].each do |time|
+          score_team(visited: compulsory + goals) # puts back the last one removed
+          team.update!(time => '')
+          expect(team.reload).to have_attributes(score: nil, disqualified: false)
+        end
+      end
+
+      it 'scores the team again when the time is put back' do
+        team.update!(finish_time: '')
+        team.update!(finish_time: '23:00')
+        expect(team.reload.score).to eq(140)
+      end
+
+      it 'keeps scoring a team without a finish time if it dropped out' do
+        team.update!(finish_time: '', dropped_out: true)
+        expect(team.reload).to have_attributes(score: 110, disqualified: true)
+      end
+    end
+
     context 'when a team has a score but never had any visited checkpoints' do
       it 'keeps the score when something else is saved' do
         team.update_columns(score: 75, visited: nil)

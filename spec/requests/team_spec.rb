@@ -138,6 +138,17 @@ RSpec.describe Team, type: :request do
           expect_redirect_with_flash(root_path, success: 'Team times saved.')
         end
       end
+
+      context 'when a time is removed from a scored team' do
+        it 'warns that the team has no score' do
+          team.update!(visited: '0', actual_start_time: '18:00', phone_in_time: '20:30', finish_time: '23:00')
+          patch log_team_path(team), params: { team: { finish_time: '' } }
+          expect_redirect_with_flash(
+            root_path,
+            warning: "#{team.name} has no score until its start, phone in and finish times are complete."
+          )
+        end
+      end
     end
 
     describe 'score' do

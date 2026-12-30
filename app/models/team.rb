@@ -21,10 +21,10 @@ class Team < ApplicationRecord
     # it finds a reason, such as finishing late.
     self.disqualified = manually_disqualified?
 
-    if visited.present?
+    if visited.present? && ready_to_score?
       self.score = calculate_score
-    elsif visited_in_database.present?
-      self.score = nil # visited has just been cleared
+    elsif visited.present? || visited_in_database.present?
+      self.score = nil # its times or checkpoints have been removed
     end
   end
 
@@ -92,6 +92,13 @@ class Team < ApplicationRecord
   end
 
   private
+
+  # A blank time would count as 00:00 and give the wrong score.
+  def ready_to_score?
+    actual_start_time.present? &&
+      (phone_in_time.present? || forgot_to_phone_in?) &&
+      (finish_time.present? || dropped_out?)
+  end
 
   def visited_checkpoints_are_goals
     return if challenge.nil? || errors[:visited].any?
