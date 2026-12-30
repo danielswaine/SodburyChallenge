@@ -19,7 +19,6 @@ gem 'prawn-table',                '~> 0.2.2'
 gem 'matrix',                     '~> 0.4.2'    # prawn needs it, and Ruby 3.1+ no longer includes it
 gem 'bootstrap-datepicker-rails', '~> 1.4.0'
 gem 'strong_password',            '~> 0.0.5'
-gem 'twilio-ruby',                '~> 5.26.0'
 gem 'pg',                         '~> 1.5.9'    # all environments: dev and test use Postgres too
 
 group :development, :test do
