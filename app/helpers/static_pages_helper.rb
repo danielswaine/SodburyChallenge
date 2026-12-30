@@ -42,11 +42,11 @@ module StaticPagesHelper
     if minutes.nil?
       ''
     elsif minutes < 0
-      "(finished #{minutes.abs} minutes early)"
+      "(finished #{pluralize(minutes.abs, 'minute')} early)"
     elsif minutes == 0
       '(finished exactly on time)'
-    elsif minutes > 0
-      "(finished #{minutes.abs} minutes late)"
+    else
+      "(finished #{pluralize(minutes, 'minute')} late)"
     end
   end
 end

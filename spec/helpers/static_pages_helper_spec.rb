@@ -181,6 +181,7 @@ RSpec.describe StaticPagesHelper, type: :helper do
 
     context 'when a team finishes early' do
       it { expect(format_minutes_late(-5)).to eq('(finished 5 minutes early)') }
+      it { expect(format_minutes_late(-1)).to eq('(finished 1 minute early)') }
     end
 
     context 'when a team finishes on time' do
@@ -189,6 +190,7 @@ RSpec.describe StaticPagesHelper, type: :helper do
 
     context 'when a team finishes late' do
       it { expect(format_minutes_late(5)).to eq('(finished 5 minutes late)') }
+      it { expect(format_minutes_late(1)).to eq('(finished 1 minute late)') }
     end
   end
 end
