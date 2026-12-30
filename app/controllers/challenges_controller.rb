@@ -85,7 +85,7 @@ class ChallengesController < ApplicationController
       redirect_to challenges_path
     else
       @goals = @challenge.goals
-      flash[:danger] = 'Bonus is incorrectly formatted.'
+      flash.now[:danger] = @challenge.errors.full_messages.to_sentence
       render 'show'
     end
   end

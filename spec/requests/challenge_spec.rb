@@ -347,9 +347,23 @@ RSpec.describe Challenge, type: :request do
 
         it 'does not update challenge' do
           expect(response).to show_page("#{challenge.time_allowed} Hour Challenge #{challenge.date.year}")
-          expect(flash[:danger]).to eq('Bonus is incorrectly formatted.')
-          expect(response.body).to include('Bonus is incorrectly formatted.')
+          expect(rendered_page).to have_css('.alert-danger', text: 'Bonus one does not have a valid format')
           expect(challenge.reload.bonus_one).not_to eq('invalid')
+        end
+
+        it 'only shows the error once' do
+          get challenges_path
+          expect(response.body).not_to include('Bonus one does not have a valid format')
+        end
+      end
+
+      context 'with two invalid bonuses' do
+        it 'shows what is wrong with each one' do
+          patch challenge_path(challenge), params: { challenge: { bonus_one: 'invalid', bonus_three: '{ VISIT }' } }
+          expect(rendered_page).to have_css(
+            '.alert-danger',
+            text: 'Bonus one does not have a valid format and Bonus three contains invalid characters'
+          )
         end
       end
 
