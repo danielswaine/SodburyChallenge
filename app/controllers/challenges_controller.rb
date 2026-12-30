@@ -91,7 +91,7 @@ class ChallengesController < ApplicationController
   end
 
   def publish
-    if @challenge.update({ id: params[:id], published: true })
+    if @challenge.update(published: true)
       flash[:success] = 'Results published successfully.'
       redirect_to results_path
     else
