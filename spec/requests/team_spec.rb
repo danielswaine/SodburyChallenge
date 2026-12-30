@@ -211,6 +211,14 @@ RSpec.describe Team, type: :request do
     end
 
     describe 'update_score' do
+      context 'when the scorer disqualifies the team' do
+        it 'saves the team as disqualified' do
+          team.update!(actual_start_time: '18:00', phone_in_time: '20:30', finish_time: '23:00')
+          patch score_team_path(team), params: { team: { visited: '1, 2', manually_disqualified: 'true' } }
+          expect(team.reload.disqualified).to eq(true)
+        end
+      end
+
       context 'with valid information' do
         it 'allows team to be scored' do
           team.update(
@@ -306,6 +314,11 @@ RSpec.describe Team, type: :request do
           post teams_path, params: { team: { planned_start_time: '' } }
           expect(Team.count).to eq(0)
           expect(response).to show_page('New Team')
+        end
+
+        it 'keeps the chosen group' do
+          post teams_path, params: { team: { group: 'explorers', planned_start_time: '' } }
+          expect(rendered_page).to have_css("#team_group option[selected][value='explorers']")
         end
       end
 

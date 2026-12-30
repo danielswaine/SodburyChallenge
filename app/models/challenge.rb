@@ -5,6 +5,9 @@ class Challenge < ApplicationRecord
 
   TIME_ALLOWED_OPTIONS = [5, 8].freeze
 
+  # e.g. { visit: 8, value: 50 } or { visit: [1, 2], value: 50 }
+  BONUS_PATTERN = /\A\{ *visit: *(?<visit>\d+|\[ *\d+(?: *, *\d+)* *\]) *, *value: *(?<value>\d+) *\}\z/
+
   validates :date, presence: true
 
   validates :time_allowed, presence: true
@@ -69,10 +72,30 @@ class Challenge < ApplicationRecord
     end.flatten
   end
 
+  def bonuses
+    [bonus_one, bonus_two, bonus_three, bonus_four, bonus_five].map do |bonus|
+      parse_bonus(bonus) if bonus.present?
+    end
+  end
+
   private
 
+  def parse_bonus(text)
+    match = BONUS_PATTERN.match(text)
+
+    # Form validation catches incorrectly formatted bonuses when submitting the form.
+    # This exception will only appear if there is already a poorly formed bonus
+    # in the database, which should never happen. Skipping a bonus would
+    # give teams the wrong score.
+    raise ArgumentError, "Can't read bonus: #{text}" unless match
+
+    numbers = match[:visit].scan(/\d+/).map(&:to_i)
+    visit = match[:visit].start_with?('[') ? numbers : numbers.first
+    { visit: visit, value: match[:value].to_i }
+  end
+
   def prettify(bonuses_string)
-    bonuses_hash = eval(bonuses_string)
+    bonuses_hash = parse_bonus(bonuses_string)
     "{ visit: #{bonuses_hash[:visit]}, value: #{bonuses_hash[:value]} }"
   end
 end

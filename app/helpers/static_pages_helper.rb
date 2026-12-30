@@ -6,56 +6,36 @@ module StaticPagesHelper
          .to_sentence(two_words_connector: ' & ', last_word_connector: ' & ')
   end
 
-  # Return a result table that handles order, equal scores and lateness
+  # Returns the teams' results in order: highest score first, then least late,
+  # then by name. Teams level on score and lateness share a position, marked "=",
+  # and the next result takes the next number (1st=, 1st=, 2nd). Lateness is only
+  # given where teams share a score, as that's when it decides the order.
+  # Unscored teams go last, without a position.
   def results_table(teams)
-    results = []
-    sorted = teams.order(:score).reverse.group_by(&:score)
-    position = 1
+    scored, unscored = teams.partition(&:score)
 
-    sorted.each do |_score, arr|
-      if arr.size > 1 # More than one team has the same score.
-        sorted_lateness = arr.sort_by { |t| lateness_in_minutes(expected_finish_time(t), t.finish_time) }
-        minutes_late = lateness_in_minutes(expected_finish_time(arr.first), arr.first.finish_time)
+    rows = scored.map do |team|
+      late = lateness_in_minutes(expected_finish_time(team), team.finish_time)
+      { name: team.name, score: team.score, minutes_late: late }
+    end
+    # Negative score, so the highest comes first.
+    rows.sort_by! { |row| [-row[:score], row[:minutes_late], row[:name]] }
 
-        sorted_lateness.each_with_index do |team, index|
-          # All teams finished at the same time, so have equal scores.
-          if arr.all? { |a| lateness_in_minutes(expected_finish_time(a), a.finish_time) == minutes_late }
-            results.push(
-              {
-                position: "#{position.ordinalize}=",
-                name: team.name,
-                score: team.score,
-                minutes_late: lateness_in_minutes(expected_finish_time(team), team.finish_time)
-              }
-            )
-            position += 1 if arr.size - 1 == index
-          else
-            # Teams finished at different times.
-            results.push(
-              {
-                position: position.ordinalize,
-                name: team.name,
-                score: team.score,
-                minutes_late: lateness_in_minutes(expected_finish_time(team), team.finish_time)
-              }
-            )
-            position += 1
-          end
-        end
-      else
-        results.push(
-          {
-            position: position.ordinalize,
-            name: arr.first.name,
-            score: arr.first.score,
-            minutes_late: nil
-          }
-        )
-        position += 1
+    teams_on_score = rows.map { |row| row[:score] }.tally
+    # Each group shares a position, so number the groups rather than the teams.
+    tied_groups = rows.group_by { |row| [row[:score], row[:minutes_late]] }.values
+
+    ranked = tied_groups.each.with_index(1).flat_map do |tied, position|
+      label = tied.size > 1 ? "#{position.ordinalize}=" : position.ordinalize
+      tied.map do |row|
+        late = row[:minutes_late] if teams_on_score[row[:score]] > 1
+        row.merge(position: label, minutes_late: late)
       end
     end
 
-    results
+    ranked + unscored.sort_by(&:name).map do |team|
+      { position: '–', name: team.name, score: nil, minutes_late: nil }
+    end
   end
 
   def format_minutes_late(minutes)

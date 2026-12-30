@@ -3,7 +3,7 @@
 <%
   visited_checkpoints = []
   @challenge.teams.each do |team|
-    visited_checkpoints += eval("[#{team.visited}]")
+    visited_checkpoints += team.visited_numbers
   end
 
   count = Hash.new(0);

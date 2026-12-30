@@ -264,4 +264,27 @@ RSpec.describe Challenge, type: :model do
       end
     end
   end
+
+  describe '#bonuses' do
+    it 'returns the five bonuses in order, with nil for any not set' do
+      challenge = build_stubbed(
+        :challenge, bonus_one: '{ visit: [1, 20], value: 15 }', bonus_two: '', bonus_four: '{ visit: 8, value: 50 }'
+      )
+      expect(challenge.bonuses).to eq([{ visit: [1, 20], value: 15 }, nil, nil, { visit: 8, value: 50 }, nil])
+    end
+
+    it 'returns five nils when none are set' do
+      expect(build_stubbed(:challenge).bonuses).to eq([nil] * 5)
+    end
+
+    it 'refuses anything that is not a bonus' do
+      challenge = build_stubbed(:challenge, bonus_one: 'puts("this was run")')
+      expect { challenge.bonuses }.to raise_error(ArgumentError, /Can't read bonus/)
+    end
+
+    it 'refuses an empty list of checkpoints, which every team would earn' do
+      challenge = build_stubbed(:challenge, bonus_one: '{ visit: [,], value: 50 }')
+      expect { challenge.bonuses }.to raise_error(ArgumentError, /Can't read bonus/)
+    end
+  end
 end

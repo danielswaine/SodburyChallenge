@@ -405,8 +405,8 @@ RSpec.describe Challenge, type: :request do
         context 'with invalid challenge' do
           # Publishing re-runs validations, so a challenge holding a bad
           # bonus (e.g. saved before the validation existed) can't publish.
-          # NB: bonuses are eval'd when the challenges page renders, so the
-          # bad value must still be harmless Ruby (visit must be >= 1).
+          # NB: the challenges page still has to read it, so the bad value
+          # must look like a bonus (visit must be >= 1).
           before do
             challenge.update_column(:bonus_one, '{ visit: 0, value: 5 }')
             create_list(:team, 2, challenge: challenge, score: 10)

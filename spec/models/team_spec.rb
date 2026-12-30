@@ -212,6 +212,17 @@ RSpec.describe Team, type: :model do
     end
   end
 
+  describe '#visited_numbers' do
+    it 'returns the checkpoint numbers' do
+      expect(build_stubbed(:team, visited: '1, 5,12').visited_numbers).to eq([1, 5, 12])
+    end
+
+    it 'is empty when no checkpoints have been entered' do
+      expect(build_stubbed(:team, visited: nil).visited_numbers).to eq([])
+      expect(build_stubbed(:team, visited: '').visited_numbers).to eq([])
+    end
+  end
+
   describe '#calculate_score' do
     let(:five_hour_challenge) { create(:challenge_with_goals_and_team) }
     let(:team) { five_hour_challenge.teams.first }
@@ -551,11 +562,49 @@ RSpec.describe Team, type: :model do
     end
 
     context 'when visited is cleared after scoring' do
-      it 'clears the score',
-         skip: 'Bug: the score is only worked out when visited is present, so the old score stays' do
+      it 'clears the score' do
         score_team(visited: compulsory + goals)
         team.update!(visited: '')
         expect(team.reload.score).to be_nil
+      end
+
+      it 'clears an automatic disqualification' do
+        score_team(visited: goals) # misses the compulsory checkpoint
+        expect(team.disqualified).to eq(true)
+        team.update!(visited: '')
+        expect(team.reload.disqualified).to eq(false)
+      end
+    end
+
+    context 'when the cause of a disqualification is corrected' do
+      it 'clears it after a late finish time is changed' do
+        score_team(visited: compulsory + goals, finish: '23:45')
+        expect(team.disqualified).to eq(true)
+        team.update!(finish_time: '23:15')
+        expect(team.reload.disqualified).to eq(false)
+      end
+
+      it 'clears it after a missed compulsory checkpoint is added' do
+        score_team(visited: goals)
+        expect(team.disqualified).to eq(true)
+        score_team(visited: compulsory + goals)
+        expect(team.reload.disqualified).to eq(false)
+      end
+    end
+
+    context 'when the team was disqualified by hand' do
+      it 'stays disqualified when it is scored again' do
+        team.update!(manually_disqualified: true)
+        score_team(visited: compulsory + goals)
+        expect(team.reload.disqualified).to eq(true)
+      end
+    end
+
+    context 'when a team has a score but never had any visited checkpoints' do
+      it 'keeps the score when something else is saved' do
+        team.update_columns(score: 75, visited: nil)
+        team.update!(name: 'Renamed Team')
+        expect(team.reload.score).to eq(75)
       end
     end
   end
