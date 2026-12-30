@@ -77,6 +77,12 @@ RSpec.describe Team, type: :model do
         is_expected.to allow_values(*valid_visited_checkpoints).for(:visited)
       end
 
+      it 'does not allow 0 with other checkpoints' do
+        is_expected.not_to allow_values('0, 5', '5, 0')
+          .for(:visited)
+          .with_message("checkpoints can only include 0 on its own, for a team that didn't visit any")
+      end
+
       it do
         is_expected.not_to allow_values(*non_csv_visited_checkpoints)
           .for(:visited)
@@ -558,6 +564,20 @@ RSpec.describe Team, type: :model do
         score_team(visited: "#{first_compulsory}#{second_compulsory.checkpoint.number}, #{goals}")
         expect(team.disqualified).to eq(false)
         expect(team.score).to eq(190)
+      end
+    end
+
+    context 'when the team did not visit any checkpoints' do
+      it 'scores a team entered as 0' do
+        score_team(visited: '0')
+        expect(team.reload.score).to eq(60) # 30 to start + 30 for phoning in
+        expect(team.visited).to eq('0')
+      end
+
+      it 'does not count 0 towards a bonus' do
+        five_hour_challenge.update_attribute(:bonus_one, '{ visit: 1, value: 50 }')
+        score_team(visited: '0')
+        expect(team.score).to eq(60)
       end
     end
 
