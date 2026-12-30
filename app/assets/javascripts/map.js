@@ -206,7 +206,7 @@ function setUpMap() {
 
   /* Show and track user's location */
   if ('geolocation' in navigator === false) {
-    alert('Geolocation is not supported by your browser.')
+    showLocationError("Your location isn't shown, as this browser doesn't support it.")
     return
   }
 
@@ -228,9 +228,19 @@ function setUpMap() {
       var lat = pos.coords.latitude
       var long = pos.coords.longitude
       myLocation.position = new google.maps.LatLng(lat, long)
+      $('#location-error').addClass('hidden')
     },
     function (err) {
-      alert('ERROR - ' + err.code + ' - ' + err.message)
+      if (err.code === err.PERMISSION_DENIED) {
+        showLocationError("Your location isn't shown, as this site doesn't have permission to use it. " +
+                          "You can allow it in your browser's settings.")
+      } else {
+        showLocationError("Your location can't be found at the moment. The map will keep trying.")
+      }
     }
   )
+}
+
+function showLocationError(message) {
+  $('#location-error').text(message).removeClass('hidden')
 }

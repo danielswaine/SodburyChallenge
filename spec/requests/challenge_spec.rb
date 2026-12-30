@@ -656,6 +656,10 @@ RSpec.describe Challenge, type: :request do
         expect(response.body).to have_css('#map[data-map-id]')
       end
 
+      it 'renders a hidden, empty box for location errors' do
+        expect(rendered_page).to have_css('#location-error.hidden', text: /\A\z/)
+      end
+
       it 'renders an empty team locations table for the JavaScript to fill' do
         expect(response.body).to have_css('table#team-locations tbody')
         expect(response.body).not_to have_css('table#team-locations tbody tr')
