@@ -4,6 +4,10 @@ RSpec.describe User, type: :model do
   before(:each) { create(:user) }
   subject { build_stubbed(:user) }
 
+  describe 'database rules' do
+    it { is_expected.to have_db_column(:admin).with_options(null: false) }
+  end
+
   context 'when given a new name' do
     it 'removes surplus whitespace' do
       user = build_stubbed(:user, name: "   Some  Random \tPerson  \r\n ")

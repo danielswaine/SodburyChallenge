@@ -9,6 +9,12 @@ RSpec.describe Goal, type: :model do
     it { is_expected.to belong_to(:checkpoint) }
   end
 
+  describe 'database rules' do
+    it { is_expected.to have_db_index(%i[challenge_id checkpoint_id]).unique }
+    it { is_expected.to have_db_column(:start_point).with_options(null: false) }
+    it { is_expected.to have_db_column(:compulsory).with_options(null: false) }
+  end
+
   describe 'validations' do
     context 'when given a new points value' do
       it do
@@ -54,7 +60,7 @@ RSpec.describe Goal, type: :model do
       it 'validates that the goal has not been added previously' do
         challenge = create(:challenge)
         existing = create(:goal, challenge: challenge)
-        new_goal = build_stubbed(:goal, checkpoint_id: existing.checkpoint_id, challenge: challenge)
+        new_goal = build(:goal, checkpoint_id: existing.checkpoint_id, challenge: challenge)
         new_goal.valid?
         expect(new_goal.errors[:checkpoint_id]).to eq(
           ['already exists on this challenge.']
@@ -65,9 +71,7 @@ RSpec.describe Goal, type: :model do
         old_challenge = create(:challenge)
         existing = create(:goal, challenge: old_challenge)
         new_challenge = create(:challenge)
-        new_goal = build_stubbed(
-          :goal, checkpoint_id: existing.checkpoint_id, challenge: new_challenge
-        )
+        new_goal = build(:goal, checkpoint_id: existing.checkpoint_id, challenge: new_challenge)
         new_goal.valid?
         expect(new_goal.errors[:checkpoint_id]).to eq([])
       end

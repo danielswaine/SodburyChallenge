@@ -1,6 +1,10 @@
 require 'rails_helper'
 
 RSpec.describe Challenge, type: :model do
+  describe 'database rules' do
+    it { is_expected.to have_db_column(:published).with_options(null: false) }
+  end
+
   describe 'associations' do
     it { is_expected.to have_many(:goals).dependent(:destroy) }
 

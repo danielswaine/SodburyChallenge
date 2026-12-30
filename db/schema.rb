@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -24,7 +24,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_160000) do
     t.text "bonus_five"
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
-    t.boolean "published", default: false
+    t.boolean "published", default: false, null: false
   end
 
   create_table "checkpoints", id: :serial, force: :cascade do |t|
@@ -40,10 +40,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_160000) do
     t.integer "challenge_id"
     t.integer "checkpoint_id"
     t.integer "points_value"
-    t.boolean "compulsory", default: false
+    t.boolean "compulsory", default: false, null: false
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
-    t.boolean "start_point", default: false
+    t.boolean "start_point", default: false, null: false
+    t.index ["challenge_id", "checkpoint_id"], name: "index_goals_on_challenge_id_and_checkpoint_id", unique: true
   end
 
   create_table "members", id: :serial, force: :cascade do |t|
@@ -80,9 +81,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_160000) do
     t.integer "group", default: 0
     t.string "actual_start_time"
     t.text "visited"
-    t.boolean "disqualified", default: false
-    t.boolean "dropped_out", default: false
-    t.boolean "forgot_to_phone_in", default: false
+    t.boolean "disqualified", default: false, null: false
+    t.boolean "dropped_out", default: false, null: false
+    t.boolean "forgot_to_phone_in", default: false, null: false
     t.boolean "manually_disqualified", default: false, null: false
     t.index ["challenge_id", "planned_start_time"], name: "index_teams_on_challenge_id_and_planned_start_time", unique: true
   end
@@ -94,7 +95,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_160000) do
     t.datetime "updated_at", precision: nil, null: false
     t.string "password_digest"
     t.string "remember_digest"
-    t.boolean "admin", default: false
+    t.boolean "admin", default: false, null: false
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 

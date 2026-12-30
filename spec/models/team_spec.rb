@@ -15,6 +15,12 @@ RSpec.describe Team, type: :model do
     end
   end
 
+  describe 'database rules' do
+    it { is_expected.to have_db_column(:disqualified).with_options(null: false) }
+    it { is_expected.to have_db_column(:dropped_out).with_options(null: false) }
+    it { is_expected.to have_db_column(:forgot_to_phone_in).with_options(null: false) }
+  end
+
   describe 'validations' do
     context 'when given a new name' do
       it 'tidies the format' do
