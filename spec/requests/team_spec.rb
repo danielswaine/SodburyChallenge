@@ -307,6 +307,11 @@ RSpec.describe Team, type: :request do
           expect(Team.count).to eq(0)
           expect(response).to show_page('New Team')
         end
+
+        it 'keeps the chosen group' do
+          post teams_path, params: { team: { group: 'explorers', planned_start_time: '' } }
+          expect(rendered_page).to have_css("#team_group option[selected][value='explorers']")
+        end
       end
 
       context 'with valid information' do
