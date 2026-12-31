@@ -28,7 +28,7 @@ group :development, :test do
 end
 
 group :development do
-  gem 'puma',                     '~> 6.6'      # the server for `rails s`; Ruby 3 no longer includes WEBrick
+  gem 'puma',                     '~> 7.2'      # the server for `rails s`; Ruby 3 no longer includes WEBrick
   gem 'web-console',              '~> 4.3'
 end
 
