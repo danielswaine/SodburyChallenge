@@ -11,7 +11,7 @@ gem 'will_paginate',              '~> 3.1'
 gem 'bootstrap-will_paginate',    '~> 0.0.10'
 gem 'bootstrap-sass',             '~> 3.4.1'   # 3.4 compiles with SassC; 3.2 needed Ruby Sass
 gem 'sassc-rails',                '~> 2.1'     # Ruby Sass (sass-rails 5) is dead
-gem 'uglifier',                   '2.5.3'
+gem 'terser',                     '~> 1.2'
 gem 'jquery-rails',               '~> 4.3'
 gem 'prawn_rails',                '~> 0.0.11'
 gem 'prawn-table',                '~> 0.2.2'
